@@ -1,7 +1,7 @@
 // Full-screen cutscenes from /Cutscenes, played in a same-origin iframe over the game.
-// - intro: once on page load, before the start menu (the start menu waits underneath).
+// - intro: once on page load; when it ends (or is skipped) the game starts ('start').
 //   A "Play" splash comes first: browsers only allow sound after the player clicks or presses a key.
-// - good / bad ending: on 'gameOver', before the win / lose card
+// - good / bad ending: on 'gameOver'; when it ends, onEndingDone() runs (the debrief)
 // Each page signals its own end ('intro:complete' / 'ending:complete'); a Skip button, Enter,
 // Space and Escape end it early. While a cutscene is up, its keys don't reach the game.
 // Sound effects from /Sounds are cued here, timed to each cutscene's own timeline (seconds).
@@ -66,7 +66,7 @@ const SCENES = {
 const SKIP_KEYS = ['Enter', ' ', 'Escape'];
 const VOLUME = 0.6;
 
-export function createCutscenes(store) {
+export function createCutscenes(store, { onEndingDone } = {}) {
   const overlay = document.createElement('div');
   overlay.className = 'cutscene hidden';
   overlay.innerHTML = `
@@ -101,11 +101,14 @@ export function createCutscenes(store) {
 
   function finish() {
     if (!playing) return;
+    const name = playing;
     playing = null;
     stopSounds();
     overlay.classList.add('hidden');
     frame.removeAttribute('src'); // stop its animation loop
     window.focus();
+    if (name === 'intro' || name === 'gate') store.emit('start');
+    else if (store.state.status === 'won' || store.state.status === 'lost') onEndingDone?.();
   }
 
   function play(name) {

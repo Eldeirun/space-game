@@ -5,8 +5,8 @@
 //   tab away pauses automatically
 import { TASKS } from '../shared/contract.js';
 
-// Controls reminder, also shown on the start menu.
-export const CONTROLS_HTML = `
+// Controls reminder.
+const CONTROLS_HTML = `
   <ul class="controls">
     <li><b>Click</b> an alien to select it</li>
     <li><b>Click</b> a station, or press <b>1-${Object.keys(TASKS).length}</b>, to give it a task</li>

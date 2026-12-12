@@ -228,8 +228,8 @@ body {
 .pause-menu .menu-buttons { display: flex; flex-direction: column; gap: 14px; margin: 18px auto 6px; width: 220px; }
 .restart.secondary { background: var(--muted); box-shadow: inset 0 -4px 0 0 #5c6386, 0 4px 0 0 var(--ink); }
 .restart.secondary:hover { background: var(--snow); }
-.pause-menu .controls, .start-menu .controls { margin: 18px 0 0; padding: 0; list-style: none; font-size: 19px; color: var(--muted); line-height: 1.4; }
-.pause-menu .controls b, .start-menu .controls b { color: var(--snow); font-weight: normal; }
+.pause-menu .controls { margin: 18px 0 0; padding: 0; list-style: none; font-size: 19px; color: var(--muted); line-height: 1.4; }
+.pause-menu .controls b { color: var(--snow); font-weight: normal; }
 
 /* Cutscenes (intro, good / bad ending) cover everything, including the menus. */
 .cutscene { position: fixed; inset: 0; z-index: 20; background: #000; }

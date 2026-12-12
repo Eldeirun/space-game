@@ -8,7 +8,6 @@ import { createHud } from './hud.js';
 import { createLabels } from './labels.js';
 import { createGameOver } from './gameover.js';
 import { createPauseMenu } from './pausemenu.js';
-import { createStartMenu } from './startmenu.js';
 import { createSounds } from './sounds.js';
 import { createCheatToggle } from './cheatmode.js';
 import { createCutscenes } from './cutscenes.js';
@@ -51,7 +50,6 @@ export function initView(store) {
   const labels = createLabels(store, crew, view);
   const gameOver = createGameOver(store);
   const pauseMenu = createPauseMenu(store);
-  const startMenu = createStartMenu(store);
   createSounds(store);
   const cheatToggle = createCheatToggle(store);
   const cutscenes = createCutscenes(store);
@@ -105,7 +103,6 @@ export function initView(store) {
       gameOver.update(state);
       pauseMenu.update(state);
       cheatToggle.update(state);
-      startMenu.update(state);
       cutscenes.update(state);
       speed.update(state);
     },
