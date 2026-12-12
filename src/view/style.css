@@ -88,7 +88,6 @@ body {
 .res-row[data-res='food'] .fill { background: var(--gold); }
 .res-row[data-res='water'] .fill { background: var(--ice); }
 .res-row[data-res='engine'] .fill { background: var(--red); }
-.res-row[data-res='heat'] .fill { background: var(--orange); }
 .res-row.low .label, .res-row.low .value { color: var(--red); font-weight: normal; }
 .res-row.low .track { animation: alarm 0.5s steps(1) infinite; }
 @keyframes alarm { 50% { outline: var(--px) solid var(--red); } }

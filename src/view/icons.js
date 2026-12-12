@@ -13,7 +13,6 @@ const GRIDS = {
   food: ['..kkkkk..', '.kyyyyyk.', 'kyynyyyyk', 'kyyyyynyk', 'kynyyyyyk', 'kyyyynyyk', 'kyyyyyyYk', '.kYnYYYk.', '..kkkkk..'],
   water: ['....k....', '...kbk...', '...kbk...', '..kbbbk..', '.kbwbbbk.', '.kbwbbbk.', '.kbbbbBk.', '..kBBBk..', '...kkk...'],
   engine: ['....k....', '...kwk...', '..kwwwk..', '..kwbwk..', '..kwwwk..', '.krwwwrk.', '.krkkkrk.', '...kok...', '...kyk...'],
-  heat: ['....k....', '...kok...', '..kookk..', '..koookk.', '.kooyook.', '.koyyyok.', 'koyywyyok', '.koyyyok.', '..kkkkk..'],
   wrench: ['.....kkk.', '....ksksk', '....kskk.', '...ksssk.', '..ksssk..', '.ksssk...', 'ksssk....', 'kSSk.....', '.kk......'],
   rest: ['..kkkk...', '.kyyyk...', 'kyyyk....', 'kyyk..kk.', 'kyyk..kbk', 'kyyyk..k.', '.kyyykkyk', '..kyyyyk.', '...kkkk..'],
   heart: ['.kk...kk.', 'krrk.krrk', 'krwrkrrrk', 'krrrrrrrk', 'krrrrrrRk', '.krrrrRk.', '..krrRk..', '...kRk...', '....k....'],
@@ -43,7 +42,6 @@ export const RESOURCE_INFO = {
   food: { icon: icon('food'), label: 'Food' },
   water: { icon: icon('water'), label: 'Water' },
   engine: { icon: icon('engine'), label: 'Engine' },
-  heat: { icon: icon('heat'), label: 'Heat' },
 };
 
 export const TASK_ICONS = {
@@ -51,6 +49,5 @@ export const TASK_ICONS = {
   makeO2: icon('o2'),
   cookFood: icon('food'),
   purifyWater: icon('water'),
-  fixHeater: icon('heat'),
   rest: icon('rest'),
 };

@@ -20,7 +20,6 @@ export const PALETTE = {
 // Accent color per station (floor pad, glowing parts).
 export const STATION_COLORS = {
   repairEngine: PALETTE.red,
-  fixHeater: PALETTE.orange,
   makeO2: PALETTE.green,
   purifyWater: PALETTE.ice,
   cookFood: PALETTE.gold,
@@ -170,17 +169,6 @@ const PROPS = {
     const a = t * (1 + level * 3);
     ctx.fillStyle = hex(PALETTE.snow);
     ctx.fillRect(Math.round(r.x + Math.cos(a) * rx) - 1, Math.round(r.y + Math.sin(a) * ry) - 1, 2, 2);
-  },
-  fixHeater(ctx, P, c, t, state) {
-    const brown = 0x5a3b2e;
-    isoBox(ctx, P, c.x - 1, c.y - 0.6, c.x + 1, c.y + 0.6, 0, 1.4, brown);
-    // Glowing grille on the front face, brighter when the ship is warm.
-    const heat = state.resources.heat / 100;
-    for (let z = 0.3; z < 1.15; z += 0.22) {
-      const p = P(c.x - 0.75, c.y + 0.6, z), q = P(c.x + 0.75, c.y + 0.6, z);
-      line(ctx, p.x, p.y, q.x, q.y, shade(PALETTE.orange, 0.4 + heat * 0.7 + Math.sin(t * 5 + z * 9) * 0.1));
-    }
-    isoCylinder(ctx, P, c.x + 0.55, c.y - 0.2, 0.22, 1.4, 2.4, PALETTE.hullDark);
   },
   makeO2(ctx, P, c) {
     isoBox(ctx, P, c.x - 1.3, c.y - 0.5, c.x + 1.3, c.y + 0.5, 0, 0.2, PALETTE.hullDark);
