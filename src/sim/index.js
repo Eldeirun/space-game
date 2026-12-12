@@ -1,22 +1,14 @@
 // Simulation (owned by Person A). The only code that mutates store.state.
 // Listens to view events ('select', 'assignTask', 'restart'); emits 'tick' every update.
-import { RESOURCES, TASKS, createInitialState } from '../shared/contract.js';
+import { RESOURCES, TASKS, STATIONS, createInitialState } from '../shared/contract.js';
 import * as B from './balance.js';
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 const isAlive = (a) => a.health > 0;
 
-function freshState() {
-  const state = createInitialState();
-  state.astronauts = B.ASTRONAUT_NAMES.map((name, i) => ({
-    id: i + 1, name, health: 100, energy: 100, task: null, taskProgress: 0,
-  }));
-  return state;
-}
-
 export function initSim(store) {
   // Mutate in place: the view holds a reference to store.state.
-  const reset = () => Object.assign(store.state, freshState());
+  const reset = () => Object.assign(store.state, createInitialState());
   reset();
 
   const findAstronaut = (id) => store.state.astronauts.find((a) => a.id === id);
@@ -83,10 +75,11 @@ function checkGameOver(store) {
   store.emit('gameOver', { status, reason });
 }
 
-// Advance one astronaut's task. taskProgress is 0-1.
+// Walk to the task's station, then work on it. taskProgress is 0-1.
 function updateTask(state, astronaut, dt) {
   const task = TASKS[astronaut.task];
   if (!task) return;
+  if (!walkTowards(astronaut, STATIONS[task.id], B.WALK_SPEED * dt)) return;
 
   if (task.id === 'rest') {
     astronaut.energy = clamp(astronaut.energy + B.REST_ENERGY_GAIN * dt, 0, 100);
@@ -104,6 +97,22 @@ function updateTask(state, astronaut, dt) {
   }
 }
 
+// Move up to `step` meters towards `spot`. Returns true once standing on it.
+function walkTowards(astronaut, spot, step) {
+  const dx = spot.x - astronaut.x;
+  const dy = spot.y - astronaut.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist <= step) {
+    astronaut.x = spot.x;
+    astronaut.y = spot.y;
+    return true;
+  }
+  astronaut.x += (dx / dist) * step;
+  astronaut.y += (dy / dist) * step;
+  return false;
+}
+
+// Idle astronauts stay where they are, so the next task's distance depends on the last one.
 function goIdle(astronaut) {
   astronaut.task = null;
   astronaut.taskProgress = 0;
