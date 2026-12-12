@@ -14,6 +14,8 @@ import { createSpeedControl } from './speed.js';
 import { createRoster } from './roster.js';
 import { createRecorder } from './recorder.js';
 import { createDebrief } from './debrief.js';
+import { createCat } from './cat.js';
+import { createVent } from './vent.js';
 
 // The ship's bounding box in native pixels is about 380 x 230; pick the largest whole-number
 // zoom that fits it, so every art pixel is an exact square of screen pixels.
@@ -30,6 +32,8 @@ export function initView(store) {
 
   const world = createWorld();
   const crew = createCrew();
+  const cat = createCat();   // easter eggs
+  const vent = createVent();
   view.toScreen = (nx, ny) => ({ x: nx * scale, y: ny * scale });
 
   function resize() {
@@ -63,27 +67,30 @@ export function initView(store) {
 
   // Click an alien to select it. With one selected, click a station to give it that task,
   // or anywhere else on the deck to walk there. Click outside the ship to deselect.
+  // Clicking the pet cat just shows its portrait.
   function pick(event) {
     const rect = canvas.getBoundingClientRect();
     const nx = (event.clientX - rect.left) / scale, ny = (event.clientY - rect.top) / scale;
     const astronautId = crew.hit(nx, ny);
+    const onCat = astronautId == null && cat.hit(nx, ny);
     const floor = view.unproject(nx, ny);
-    const taskId = astronautId == null ? world.stationAt(floor) : null;
-    const onDeck = astronautId == null && !taskId && isOnDeck(floor.x, floor.y);
-    return { astronautId, taskId, floor, onDeck };
+    const taskId = astronautId == null && !onCat ? world.stationAt(floor) : null;
+    const onDeck = astronautId == null && !onCat && !taskId && isOnDeck(floor.x, floor.y);
+    return { astronautId, onCat, taskId, floor, onDeck };
   }
   canvas.addEventListener('pointerdown', (event) => {
     const { status, selectedId } = store.state;
     if (status !== 'playing') return;
-    const { astronautId, taskId, floor, onDeck } = pick(event);
-    if (selectedId != null && taskId) store.emit('assignTask', { id: selectedId, taskId });
+    const { astronautId, onCat, taskId, floor, onDeck } = pick(event);
+    if (onCat) cat.showPortrait();
+    else if (selectedId != null && taskId) store.emit('assignTask', { id: selectedId, taskId });
     else if (selectedId != null && onDeck) store.emit('moveTo', { id: selectedId, x: floor.x, y: floor.y });
     else store.emit('select', { id: astronautId });
   });
   canvas.addEventListener('pointermove', (event) => {
-    const { astronautId, taskId, onDeck } = pick(event);
+    const { astronautId, onCat, taskId, onDeck } = pick(event);
     const selected = store.state.selectedId != null;
-    canvas.style.cursor = astronautId != null || (selected && taskId) ? 'pointer' : selected && onDeck ? 'crosshair' : 'default';
+    canvas.style.cursor = astronautId != null || onCat || (selected && taskId) ? 'pointer' : selected && onDeck ? 'crosshair' : 'default';
   });
 
   const start = performance.now();
@@ -96,6 +103,9 @@ export function initView(store) {
       const realDt = Math.min((now - lastFrame) / 1000, 0.1); // same clamp as main.js
       lastFrame = now;
       recorder.update(store.state, realDt);
+      const playing = store.state.status === 'playing';
+      cat.update(realDt * store.state.speed, playing);
+      vent.update(realDt * store.state.speed, playing);
 
       // During the end-of-run replay, draw the recorded frame instead of the live state.
       const state = debrief.displayState() ?? store.state;
@@ -103,11 +113,13 @@ export function initView(store) {
       world.drawSpace(ctx, canvas.width, canvas.height, t, state);
       ctx.drawImage(staticLayer.canvas, 0, 0);
       world.drawBack(ctx, P, t);
+      vent.drawFloor(ctx, P);
 
       // Floor markers, then props and crew sorted back to front, then the front rail and engines.
       const { list, floor } = crew.drawables(P, t, state);
       floor.forEach((draw) => draw(ctx));
-      [...world.drawables(P, t, state), ...list].sort((a, b) => a.depth - b.depth).forEach((d) => d.draw(ctx));
+      const extras = [cat.drawable(P, t), vent.drawable(P, t)].filter(Boolean);
+      [...world.drawables(P, t, state), ...list, ...extras].sort((a, b) => a.depth - b.depth).forEach((d) => d.draw(ctx));
       world.drawFront(ctx, P, t, state);
 
       labels.update(state);
