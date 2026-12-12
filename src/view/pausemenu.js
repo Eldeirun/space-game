@@ -3,6 +3,15 @@
 //   P        toggle pause
 //   Esc      deselect the alien, else toggle pause
 //   tab away pauses automatically
+
+// Controls reminder, also shown on the start menu.
+export const CONTROLS_HTML = `
+  <ul class="controls">
+    <li><b>Click</b> an alien to select it</li>
+    <li><b>Click</b> a station, or press <b>1-6</b>, to give it a task</li>
+    <li><b>Esc</b> deselect &middot; <b>P</b> pause</li>
+  </ul>`;
+
 export function createPauseMenu(store) {
   const button = document.createElement('button');
   button.className = 'pause-btn';
@@ -21,11 +30,7 @@ export function createPauseMenu(store) {
         <button class="restart" data-action="resume">Resume</button>
         <button class="restart secondary" data-action="restart">Restart</button>
       </div>
-      <ul class="controls">
-        <li><b>Click</b> an alien to select it</li>
-        <li><b>Click</b> a station, or press <b>1-6</b>, to give it a task</li>
-        <li><b>Esc</b> deselect &middot; <b>P</b> pause</li>
-      </ul>
+      ${CONTROLS_HTML}
     </div>`;
   document.body.appendChild(overlay);
 

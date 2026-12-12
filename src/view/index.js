@@ -7,6 +7,7 @@ import { createHud } from './hud.js';
 import { createLabels } from './labels.js';
 import { createGameOver } from './gameover.js';
 import { createPauseMenu } from './pausemenu.js';
+import { createStartMenu } from './startmenu.js';
 
 // The ship's bounding box in native pixels is about 380 x 230; pick the largest whole-number
 // zoom that fits it, so every art pixel is an exact square of screen pixels.
@@ -45,6 +46,7 @@ export function initView(store) {
   const labels = createLabels(store, crew, view);
   const gameOver = createGameOver(store);
   const pauseMenu = createPauseMenu(store);
+  const startMenu = createStartMenu(store);
   const hud = createHud(store, (i) => `#${SUIT_COLORS[i % SUIT_COLORS.length].toString(16).padStart(6, '0')}`);
 
   // Click an alien to select it. With one selected, click a station to send them there.
@@ -90,6 +92,7 @@ export function initView(store) {
       hud.update(state);
       gameOver.update(state);
       pauseMenu.update(state);
+      startMenu.update(state);
     },
   };
 }
