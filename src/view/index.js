@@ -2,6 +2,7 @@
 // Reads store.state only; never mutates it.
 import * as THREE from 'three';
 import { buildWorld } from './scene.js';
+import { createCrew } from './crew.js';
 
 export function initView(store) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -15,7 +16,26 @@ export function initView(store) {
   camera.lookAt(0, 1.2, 0);
 
   const world = buildWorld(scene);
+  const crew = createCrew(scene);
   const clock = new THREE.Clock();
+
+  // Click an astronaut to select it; click empty space to deselect.
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  function pick(event) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
+    raycaster.setFromCamera(pointer, camera);
+    const hit = raycaster.intersectObjects(crew.pickables, true).find((h) => h.object.visible);
+    return hit ? hit.object.userData.astronautId ?? null : null;
+  }
+  renderer.domElement.addEventListener('pointerdown', (event) => {
+    if (store.state.status !== 'playing') return;
+    store.emit('select', { id: pick(event) });
+  });
+  renderer.domElement.addEventListener('pointermove', (event) => {
+    renderer.domElement.style.cursor = pick(event) != null ? 'pointer' : 'default';
+  });
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
@@ -26,8 +46,10 @@ export function initView(store) {
   return {
     render() {
       const state = store.state;
-      const t = clock.getElapsedTime();
+      const dt = Math.min(clock.getDelta(), 0.1);
+      const t = clock.elapsedTime;
       world.update(t, state.progress);
+      crew.update(state, t, dt);
       renderer.render(scene, camera);
     },
   };
