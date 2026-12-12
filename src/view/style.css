@@ -1,2 +1,98 @@
-html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+:root {
+  --night: #070b1f;
+  --panel: rgba(16, 22, 52, 0.82);
+  --edge: rgba(244, 201, 93, 0.35);
+  --red: #d6455d;
+  --green: #3fa66b;
+  --gold: #f4c95d;
+  --snow: #f5f1e8;
+  --ice: #7fd3ff;
+  --muted: #a9b0d6;
+}
+
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); }
 canvas { display: block; }
+body {
+  font-family: 'Trebuchet MS', 'Avenir Next', system-ui, sans-serif;
+  color: var(--snow);
+  user-select: none;
+}
+
+/* ---------- HUD ---------- */
+.hud { position: fixed; inset: 0; pointer-events: none; }
+.panel {
+  position: absolute;
+  pointer-events: auto;
+  background: var(--panel);
+  border: 2px solid var(--edge);
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(4px);
+}
+.panel h2 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+/* Resources */
+.resources { top: 16px; left: 16px; width: 250px; }
+.res-row { display: grid; grid-template-columns: 22px 54px 1fr 30px; align-items: center; gap: 6px; margin: 6px 0; font-size: 14px; }
+.res-row .value { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.track { height: 12px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.fill { height: 100%; border-radius: 6px; transition: width 0.15s linear; }
+.res-row[data-res='o2'] .fill { background: linear-gradient(90deg, #2f8a58, var(--green)); }
+.res-row[data-res='food'] .fill { background: linear-gradient(90deg, #c9952f, var(--gold)); }
+.res-row[data-res='water'] .fill { background: linear-gradient(90deg, #3a8fc4, var(--ice)); }
+.res-row[data-res='engine'] .fill { background: linear-gradient(90deg, #a8304a, var(--red)); }
+.res-row.low .label, .res-row.low .value { color: var(--red); font-weight: bold; }
+.res-row.low .track { animation: alarm 0.8s ease-in-out infinite alternate; }
+@keyframes alarm { from { box-shadow: 0 0 0 rgba(214, 69, 93, 0); } to { box-shadow: 0 0 10px rgba(214, 69, 93, 0.9); } }
+
+/* Landing */
+.landing { top: 16px; left: 50%; transform: translateX(-50%); width: min(460px, 40vw); }
+.land-head, .land-foot { display: flex; justify-content: space-between; font-size: 13px; }
+.land-head { font-weight: bold; margin-bottom: 8px; }
+.land-head .today { color: var(--gold); }
+.land-foot { margin-top: 6px; color: var(--muted); }
+.land-foot .goal { color: var(--gold); font-weight: bold; }
+.land-track { position: relative; height: 14px; border-radius: 7px; background: rgba(255, 255, 255, 0.08); }
+.land-fill {
+  height: 100%;
+  border-radius: 7px;
+  background: repeating-linear-gradient(135deg, var(--red) 0 10px, var(--snow) 10px 20px);
+}
+.land-ship { position: absolute; top: 50%; transform: translate(-50%, -50%) rotate(45deg); font-size: 20px; }
+
+/* Task menu */
+.tasks { bottom: 16px; left: 50%; transform: translateX(-50%); min-width: 320px; text-align: center; }
+.tasks .hint { color: var(--muted); font-size: 14px; padding: 4px 8px; }
+.tasks:not(.has-selection) .who { display: none; }
+.who { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 10px; font-size: 16px; }
+.who .dot { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 8px currentColor; }
+.who .stat { color: var(--muted); font-size: 13px; white-space: pre; }
+.task-buttons { display: flex; gap: 8px; }
+.task-btn {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  width: 112px; padding: 8px 6px;
+  font: inherit; color: var(--snow);
+  background: rgba(255, 255, 255, 0.06);
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 0.1s, background 0.1s, border-color 0.1s;
+}
+.task-btn:hover:not(:disabled) { transform: translateY(-2px); background: rgba(244, 201, 93, 0.15); border-color: var(--gold); }
+.task-btn.active { background: rgba(63, 166, 107, 0.3); border-color: var(--green); }
+.task-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.t-icon { font-size: 20px; }
+.t-label { font-size: 13px; font-weight: bold; }
+.t-meta { font-size: 11px; color: var(--muted); }
+.task-btn kbd {
+  position: absolute; top: 4px; right: 6px;
+  font: 10px monospace; color: var(--muted);
+}
