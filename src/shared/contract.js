@@ -42,7 +42,7 @@ export function createInitialState() {
       astronaut(4, 'Lyra', 2, 1.5),
     ],
     progress: 0,         // 0-1, ship landing progress
-    status: 'playing',   // 'playing' | 'won' | 'lost'
+    status: 'playing',   // 'playing' | 'paused' | 'won' | 'lost' (sim only advances while 'playing')
     selectedId: null,    // id of the selected astronaut
   };
 }
@@ -53,6 +53,8 @@ export function createInitialState() {
 //   'tick'       (none)               sim -> view: state changed this frame
 //   'gameOver'   { status, reason }   sim -> view: status is 'won' or 'lost'
 //   'restart'    (none)               view -> sim: start a new game
+//   'pause'      (none)               view -> sim: freeze the game (only while 'playing')
+//   'resume'     (none)               view -> sim: continue a paused game
 export function createStore() {
   const listeners = {};
   return {
