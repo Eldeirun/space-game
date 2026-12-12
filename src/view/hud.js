@@ -7,9 +7,10 @@ const RESOURCE_INFO = {
   food: { icon: '🍪', label: 'Food' },
   water: { icon: '💧', label: 'Water' },
   engine: { icon: '🚀', label: 'Engine' },
+  heat: { icon: '🔥', label: 'Heat' },
 };
 
-const TASK_ICONS = { repairEngine: '🔧', makeO2: '🫧', cookFood: '🍪', purifyWater: '💧', rest: '💤' };
+const TASK_ICONS = { repairEngine: '🔧', makeO2: '🫧', cookFood: '🍪', purifyWater: '💧', fixHeater: '🔥', rest: '💤' };
 
 const el = (tag, className, text) => {
   const e = document.createElement(tag);
