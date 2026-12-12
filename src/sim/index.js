@@ -1,5 +1,5 @@
 // Simulation (owned by Person A). The only code that mutates store.state.
-// Listens to view events ('select', 'assignTask', 'restart'); emits 'tick' every update.
+// Listens to view events ('select', 'assignTask', 'restart', 'pause', 'resume'); emits 'tick' every update.
 import { RESOURCES, TASKS, STATIONS, createInitialState } from '../shared/contract.js';
 import * as B from './balance.js';
 
@@ -25,6 +25,14 @@ export function initSim(store) {
   });
 
   store.on('restart', reset);
+
+  // update() only simulates while 'playing', so pausing freezes everything.
+  store.on('pause', () => {
+    if (store.state.status === 'playing') store.state.status = 'paused';
+  });
+  store.on('resume', () => {
+    if (store.state.status === 'paused') store.state.status = 'playing';
+  });
 
   return {
     update(dt) {
