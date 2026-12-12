@@ -54,7 +54,7 @@ export function createInitialState() {
       astronaut(4, 'Lyra', 2, 1.5),
     ],
     progress: 0,         // 0-1, ship landing progress
-    status: 'menu',      // 'menu' (start screen) | 'playing' | 'paused' | 'won' | 'lost'; sim only advances while 'playing'
+    status: 'menu',      // 'menu' (intro cutscene, before play) | 'playing' | 'paused' | 'won' | 'lost'; sim only advances while 'playing'
     selectedId: null,    // id of the selected astronaut
     speed: 1,            // game time multiplier (1 = normal); sim scales dt by it
     cheatMode: false,    // true: resources don't deplete
@@ -69,7 +69,7 @@ export function createInitialState() {
 //   'tick'       (none)               sim -> view: state changed this frame
 //   'taskDone'   { id, taskId }       sim -> view: an astronaut finished a task (not when it was abandoned)
 //   'gameOver'   { status, reason }   sim -> view: status is 'won' or 'lost'
-//   'start'      (none)               view -> sim: leave the start menu and begin playing
+//   'start'      (none)               view -> sim: leave 'menu' and begin playing (after the intro)
 //   'restart'    (none)               view -> sim: start a new game right away (skips the menu)
 //   'pause'      (none)               view -> sim: freeze the game (only while 'playing')
 //   'resume'     (none)               view -> sim: continue a paused game
