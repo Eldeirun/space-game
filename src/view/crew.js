@@ -104,7 +104,7 @@ export function createCrew(scene) {
         const lying = dead || a.task === 'rest';
         const tilt = lying ? Math.PI / 2 : working ? Math.sin(t * 8 + i) * 0.05 : 0;
         e.body.rotation.z += (tilt - e.body.rotation.z) * Math.min(1, k * 3);
-        e.body.position.y = lying ? 0.35 : 0.08 + Math.sin(t * 2 + i * 1.3) * 0.06;
+        e.body.position.y = lying ? 0.42 : 0.08 + Math.sin(t * 2 + i * 1.3) * 0.06;
 
         e.suit.color.setHex(dead ? DEAD_COLOR : e.color);
         e.suit.emissiveIntensity = selected ? 0.35 + Math.sin(t * 5) * 0.15 : 0;

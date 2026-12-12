@@ -28,7 +28,7 @@ export const STATION_SPOTS = {
   makeO2: new THREE.Vector3(-1.5, 0, 0.2),
   cookFood: new THREE.Vector3(1.5, 0, 0.2),
   purifyWater: new THREE.Vector3(4.5, 0, 0.2),
-  rest: new THREE.Vector3(0.6, 0, 2.0),
+  rest: new THREE.Vector3(0.75, 0, 2.0),
 };
 
 // Idle spots, one per astronaut (front of the deck).

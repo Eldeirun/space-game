@@ -96,3 +96,30 @@ body {
   position: absolute; top: 4px; right: 6px;
   font: 10px monospace; color: var(--muted);
 }
+
+/* ---------- Name tags above astronauts ---------- */
+.labels-layer { position: fixed !important; inset: 0; pointer-events: none; }
+.tag {
+  pointer-events: auto;
+  cursor: pointer;
+  min-width: 92px;
+  padding: 5px 8px 6px;
+  text-align: center;
+  background: var(--panel);
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+  font-size: 12px;
+  transform: translateY(-50%);
+  transition: border-color 0.15s;
+}
+.tag.selected { border-color: var(--gold); box-shadow: 0 0 14px rgba(244, 201, 93, 0.6); }
+.tag.dead { opacity: 0.55; filter: grayscale(1); }
+.tag-name { font-weight: bold; font-size: 13px; }
+.tag-task { color: var(--muted); margin: 2px 0 4px; white-space: nowrap; }
+.tag.idle .tag-task { color: var(--gold); font-style: italic; }
+.tag-progress, .tag-stats > div { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.tag-progress > div { height: 100%; background: var(--gold); }
+.tag-stats { display: flex; gap: 4px; margin-top: 4px; }
+.tag-stats > div { flex: 1; height: 3px; }
+.tag-stats .hp > div { height: 100%; background: var(--red); }
+.tag-stats .en > div { height: 100%; background: var(--ice); }
