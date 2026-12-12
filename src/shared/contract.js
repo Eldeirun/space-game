@@ -2,7 +2,7 @@
 // FROZEN: change only when both owners agree, in one small commit (see CONTRIBUTING.md).
 
 // Ship resources, each kept in the range 0-100.
-export const RESOURCES = ['o2', 'food', 'water', 'engine', 'heat'];
+export const RESOURCES = ['o2', 'food', 'water', 'engine'];
 
 // Tasks an astronaut can be assigned.
 // duration: seconds to complete.
@@ -12,7 +12,6 @@ export const TASKS = {
   makeO2:       { id: 'makeO2',       label: 'Make O2',       duration: 5, effect: { o2: +15 } },
   cookFood:     { id: 'cookFood',     label: 'Cook Food',     duration: 6, effect: { food: +15 } },
   purifyWater:  { id: 'purifyWater',  label: 'Purify Water',  duration: 5, effect: { water: +15 } },
-  fixHeater:    { id: 'fixHeater',    label: 'Fix Heater',    duration: 6, effect: { heat: +15 } },
   rest:         { id: 'rest',         label: 'Rest',          duration: 4, effect: {} }, // restores astronaut energy (sim decides how much)
 };
 
@@ -22,7 +21,6 @@ export const TASKS = {
 // Where an astronaut must stand to do each task (keys match TASKS).
 export const STATIONS = {
   repairEngine: { x: -15, y: 0 },
-  fixHeater:    { x: -7,  y: -5 },
   makeO2:       { x: -1,  y: 5 },
   purifyWater:  { x: 5,   y: -5 },
   cookFood:     { x: 10,  y: 5 },
@@ -51,6 +49,7 @@ export function createInitialState() {
 //   'select'     { id }               view -> sim: astronaut clicked (id may be null to deselect)
 //   'assignTask' { id, taskId }       view -> sim: give astronaut a task (taskId is a key of TASKS)
 //   'tick'       (none)               sim -> view: state changed this frame
+//   'taskDone'   { id, taskId }       sim -> view: an astronaut finished a task (not when it was abandoned)
 //   'gameOver'   { status, reason }   sim -> view: status is 'won' or 'lost'
 //   'start'      (none)               view -> sim: leave the start menu and begin playing
 //   'restart'    (none)               view -> sim: start a new game right away (skips the menu)
