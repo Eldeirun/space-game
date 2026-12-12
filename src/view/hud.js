@@ -1,16 +1,7 @@
 // HTML overlay: resource bars, landing progress and the task menu for the selected astronaut.
 // Reads store.state; user input is reported with store.emit only.
 import { RESOURCES, TASKS } from '../shared/contract.js';
-
-const RESOURCE_INFO = {
-  o2: { icon: '🫧', label: 'O2' },
-  food: { icon: '🍪', label: 'Food' },
-  water: { icon: '💧', label: 'Water' },
-  engine: { icon: '🚀', label: 'Engine' },
-  heat: { icon: '🔥', label: 'Heat' },
-};
-
-const TASK_ICONS = { repairEngine: '🔧', makeO2: '🫧', cookFood: '🍪', purifyWater: '💧', fixHeater: '🔥', rest: '💤' };
+import { RESOURCE_INFO, TASK_ICONS } from './icons.js';
 
 const el = (tag, className, text) => {
   const e = document.createElement(tag);
@@ -65,7 +56,7 @@ export function createHud(store, suitColor) {
   // Task menu (bottom).
   const taskPanel = el('div', 'panel tasks');
   const who = el('div', 'who');
-  const hint = el('div', 'hint', 'Click an astronaut to give them a task');
+  const hint = el('div', 'hint', 'Click an astronaut, then a station or a button below');
   const buttons = el('div', 'task-buttons');
   const taskButtons = {};
   Object.values(TASKS).forEach((task, i) => {
@@ -84,7 +75,7 @@ export function createHud(store, suitColor) {
     store.emit('assignTask', { id: selectedId, taskId });
   }
 
-  // Keyboard: 1-5 assign tasks to the selected astronaut, Esc deselects.
+  // Keyboard: number keys assign tasks to the selected astronaut, Esc deselects.
   const taskIds = Object.keys(TASKS);
   window.addEventListener('keydown', (e) => {
     const n = Number(e.key);

@@ -101,29 +101,92 @@ body {
 /* ---------- Name tags above astronauts ---------- */
 .labels-layer { position: fixed !important; inset: 0; pointer-events: none; }
 .tag {
+  --suit: var(--gold);
   pointer-events: auto;
   cursor: pointer;
-  min-width: 92px;
-  padding: 5px 8px 6px;
-  text-align: center;
+  width: 118px;
+  padding: 4px 6px 5px;
   background: var(--panel);
   border: 2px solid rgba(255, 255, 255, 0.15);
+  border-top: 4px solid var(--suit);
   border-radius: 10px;
-  font-size: 12px;
-  transform: translateY(-50%);
-  transition: border-color 0.15s;
+  font-size: 11px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
-.tag.selected { border-color: var(--gold); box-shadow: 0 0 14px rgba(244, 201, 93, 0.6); }
+.tag.selected { border-color: var(--gold); border-top-color: var(--suit); box-shadow: 0 0 16px rgba(244, 201, 93, 0.7); z-index: 2; }
 .tag.dead { opacity: 0.55; filter: grayscale(1); }
-.tag-name { font-weight: bold; font-size: 13px; }
-.tag-task { color: var(--muted); margin: 2px 0 4px; white-space: nowrap; }
-.tag.idle .tag-task { color: var(--gold); font-style: italic; }
-.tag-progress, .tag-stats > div { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+
+.tag-head { display: flex; align-items: center; gap: 5px; }
+.tag-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--suit); box-shadow: 0 0 6px var(--suit); }
+.tag-name { flex: 1; font-weight: bold; font-size: 12px; }
+.tag-mood { font-size: 15px; line-height: 1; }
+.tag-task { color: var(--muted); margin: 1px 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tag.walking .tag-task { color: var(--ice); }
+.tag.working .tag-task { color: var(--snow); }
+.tag.idle .tag-task { color: var(--gold); font-weight: bold; }
+
+.tag-progress { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.1); overflow: hidden; margin-bottom: 2px; }
 .tag-progress > div { height: 100%; background: var(--gold); }
-.tag-stats { display: flex; gap: 4px; margin-top: 4px; }
-.tag-stats > div { flex: 1; height: 3px; }
-.tag-stats .hp > div { height: 100%; background: var(--red); }
-.tag-stats .en > div { height: 100%; background: var(--ice); }
+.tag:not(.working) .tag-progress { visibility: hidden; }
+
+/* Health / energy meters: icon, chunky segmented bar colored by level, number. */
+.meter { display: grid; grid-template-columns: 16px 1fr 22px; align-items: center; gap: 4px; margin-top: 1px; line-height: 1.2; }
+.m-icon { font-size: 12px; text-align: center; }
+.m-value { text-align: right; font-weight: bold; font-variant-numeric: tabular-nums; }
+.m-track {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.m-track::after { /* segment ticks every 10% */
+  content: '';
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(7, 11, 31, 0.7) calc(10% - 1px) 10%);
+}
+.m-fill { height: 100%; transition: width 0.2s linear, background 0.3s; }
+.hp[data-level='ok'] .m-fill { background: linear-gradient(90deg, #2f8a58, #5fd68f); }
+.en[data-level='ok'] .m-fill { background: linear-gradient(90deg, #3a8fc4, var(--ice)); }
+.meter[data-level='warn'] .m-fill { background: linear-gradient(90deg, #c9952f, var(--gold)); }
+.meter[data-level='crit'] .m-fill { background: linear-gradient(90deg, #a8304a, #ff5d78); }
+.meter[data-level='warn'] .m-value { color: var(--gold); }
+.meter[data-level='crit'] .m-value { color: #ff5d78; }
+.meter[data-level='crit'] .m-icon { animation: shake 0.4s ease-in-out infinite; }
+.meter[data-level='crit'] .m-track { animation: alarm 0.6s ease-in-out infinite alternate; }
+.tag.dead .meter .m-icon, .tag.dead .meter .m-track { animation: none; }
+@keyframes shake { 0%, 100% { transform: rotate(0) scale(1); } 25% { transform: rotate(-15deg) scale(1.2); } 75% { transform: rotate(15deg) scale(1.2); } }
+
+/* Bouncing "!" when an astronaut is idle and wasting time. */
+.tag-alert {
+  display: none;
+  position: absolute; top: -14px; right: -10px;
+  width: 22px; height: 22px; border-radius: 50%;
+  line-height: 22px; text-align: center;
+  font-weight: bold; font-size: 15px;
+  color: var(--night); background: var(--gold);
+  box-shadow: 0 0 10px rgba(244, 201, 93, 0.9);
+  animation: bounce 0.7s ease-in-out infinite alternate;
+}
+.tag.idle .tag-alert { display: block; }
+@keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-6px); } }
+
+/* ---------- Station signs ---------- */
+.sign {
+  pointer-events: none;
+  padding: 3px 9px;
+  font-size: 12px;
+  font-weight: bold;
+  white-space: nowrap;
+  color: var(--snow);
+  background: rgba(16, 22, 52, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  transition: background 0.15s, border-color 0.15s;
+}
+.sign.armed { pointer-events: auto; cursor: pointer; border-color: var(--gold); }
+.sign.armed:hover { background: rgba(244, 201, 93, 0.35); }
 
 /* ---------- Game over ---------- */
 .gameover {
