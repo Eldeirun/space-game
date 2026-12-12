@@ -126,20 +126,23 @@ export function createCrew() {
   const boxes = new Map(); // astronaut id -> screen box (native px) from the last frame
   const anchors = new Map(); // astronaut id -> { x, y, lying } feet position for name tags
 
+  // Within 5 cm of the spot counts as arrived (the sim may still be closing the last bit).
+  const atSpot = (b, spot) => Math.hypot(spot.x - b.x, spot.y - b.y) <= 0.05;
+
   function describe(a, i, state) {
     const dead = a.health <= 0;
     const spot = STATIONS[a.task];
-    const walking = !dead && !!spot && Math.hypot(spot.x - a.x, spot.y - a.y) > 0.05;
+    const walking = !dead && !!spot && !atSpot(a, spot);
     const resting = !dead && a.task === 'rest' && !walking;
     const working = !dead && !!spot && !walking && !resting;
 
     // Where to draw: sim position, nudged apart at shared stations, or on a bunk.
     let pos = { x: a.x, y: a.y, z: 0 };
     if (resting) {
-      const resters = state.astronauts.filter((b) => b.task === 'rest' && b.health > 0 && b.x === spot.x && b.y === spot.y);
+      const resters = state.astronauts.filter((b) => b.task === 'rest' && b.health > 0 && atSpot(b, spot));
       pos = BUNKS[resters.indexOf(a) % BUNKS.length];
     } else if (working) {
-      const sharing = state.astronauts.filter((b) => b.task === a.task && b.health > 0 && b.x === spot.x && b.y === spot.y);
+      const sharing = state.astronauts.filter((b) => b.task === a.task && b.health > 0 && atSpot(b, spot));
       const k = sharing.indexOf(a) - (sharing.length - 1) / 2;
       const c = consolePos(a.task);
       const along = Math.abs(c.x - spot.x) > 0.1 ? { x: 0, y: 1 } : { x: 1, y: 0 }; // sideways to the console
