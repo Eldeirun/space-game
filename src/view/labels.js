@@ -1,12 +1,9 @@
-// HTML overlays anchored in the 3D scene:
+// HTML overlays anchored to the pixel-art scene:
 // - a name tag above each astronaut: mood, current task, task progress, and big health/energy meters
 // - a sign under each station; with an astronaut selected, clicking it assigns that task
-import * as THREE from 'three';
-import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { TASKS, STATIONS } from '../shared/contract.js';
 import { TASK_ICONS } from './icons.js';
-import { SUIT_COLORS } from './crew.js';
-import { toWorld } from './scene.js';
+import { SUIT_COLORS } from './aliens.js';
 
 const hex = (c) => `#${c.toString(16).padStart(6, '0')}`;
 const level = (v, warn, crit) => (v <= crit ? 'crit' : v <= warn ? 'warn' : 'ok');
@@ -32,14 +29,16 @@ function taskText(a, walking) {
 const meterHtml = (cls, icon) =>
   `<div class="meter ${cls}"><span class="m-icon">${icon}</span><div class="m-track"><div class="m-fill"></div></div><span class="m-value"></span></div>`;
 
-export function createLabels(store, crew) {
-  const renderer = new CSS2DRenderer();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.domElement.className = 'labels-layer';
-  document.body.appendChild(renderer.domElement);
-  window.addEventListener('resize', () => renderer.setSize(window.innerWidth, window.innerHeight));
+// Place an element so its anchor point (fraction of its size) sits on screen pixel (x, y).
+function place(div, x, y, ax, ay) {
+  div.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(${-ax * 100}%, ${-ay * 100}%)`;
+}
 
-  const root = new THREE.Group(); // added to the scene on first render
+// view.toScreen(nx, ny): native canvas pixel -> CSS pixel. view.project(x, y, z): plan -> native pixel.
+export function createLabels(store, crew, view) {
+  const layer = document.createElement('div');
+  layer.className = 'labels-layer';
+  document.body.appendChild(layer);
   const tags = new Map(); // astronaut id -> parts
 
   function tagFor(a, index) {
@@ -59,12 +58,10 @@ export function createLabels(store, crew) {
       e.stopPropagation();
       if (store.state.status === 'playing') store.emit('select', { id: a.id });
     });
-    const obj = new CSS2DObject(div);
-    obj.center.set(0.5, 1); // bottom of the tag sits on the anchor
-    root.add(obj);
+    layer.appendChild(div);
     const q = (s) => div.querySelector(s);
     const meter = (cls) => ({ el: q(`.${cls}`), fill: q(`.${cls} .m-fill`), value: q(`.${cls} .m-value`) });
-    t = { obj, div, name: q('.tag-name'), mood: q('.tag-mood'), task: q('.tag-task'), progress: q('.tag-progress > div'), hp: meter('hp'), en: meter('en') };
+    t = { div, name: q('.tag-name'), mood: q('.tag-mood'), task: q('.tag-task'), progress: q('.tag-progress > div'), hp: meter('hp'), en: meter('en') };
     tags.set(a.id, t);
     return t;
   }
@@ -85,24 +82,21 @@ export function createLabels(store, crew) {
       const { selectedId, status } = store.state;
       if (selectedId != null && status === 'playing') store.emit('assignTask', { id: selectedId, taskId });
     });
-    const obj = new CSS2DObject(div);
-    obj.position.copy(toWorld(STATIONS[taskId], 0.1)).add(new THREE.Vector3(0, 0, 1.9));
-    root.add(obj);
-    return div;
+    layer.appendChild(div);
+    return { div, taskId };
   });
 
   return {
     update(state) {
       state.astronauts.forEach((a, i) => {
-        const entry = crew.entries.get(a.id);
-        if (!entry) return;
+        const anchor = crew.anchors.get(a.id);
+        if (!anchor) return;
         const t = tagFor(a, i);
         const dead = a.health <= 0;
         const spot = STATIONS[a.task];
         const walking = !dead && !!spot && Math.hypot(spot.x - a.x, spot.y - a.y) > 0.05;
-        const lying = dead || (a.task === 'rest' && !walking);
-
-        t.obj.position.copy(entry.root.position).add(new THREE.Vector3(0, lying ? 1.6 : 4.1, -0.3));
+        const top = view.toScreen(anchor.x, anchor.y);
+        place(t.div, top.x, top.y, 0.5, 1);
         t.name.textContent = a.name;
         t.mood.textContent = moodFor(a, walking);
         t.task.textContent = taskText(a, walking);
@@ -118,11 +112,13 @@ export function createLabels(store, crew) {
 
       // Signs light up as click targets while an astronaut is selected.
       const armed = state.selectedId != null && state.status === 'playing';
-      signs.forEach((s) => s.classList.toggle('armed', armed));
-    },
-    render(scene, camera) {
-      if (!root.parent) scene.add(root);
-      renderer.render(scene, camera);
+      for (const { div, taskId } of signs) {
+        div.classList.toggle('armed', armed);
+        const s = STATIONS[taskId];
+        const p = view.project(s.x, s.y);
+        const at = view.toScreen(p.x, p.y + 7);
+        place(div, at.x, at.y, 0.5, 0);
+      }
     },
   };
 }

@@ -12,6 +12,7 @@
 
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); }
 canvas { display: block; }
+.pixel-canvas { position: fixed; top: 0; left: 0; image-rendering: pixelated; image-rendering: crisp-edges; }
 body {
   font-family: 'Trebuchet MS', 'Avenir Next', system-ui, sans-serif;
   color: var(--snow);
@@ -99,7 +100,8 @@ body {
 }
 
 /* ---------- Name tags above astronauts ---------- */
-.labels-layer { position: fixed !important; inset: 0; pointer-events: none; }
+.labels-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.labels-layer > * { position: absolute; top: 0; left: 0; }
 .tag {
   --suit: var(--gold);
   pointer-events: auto;
