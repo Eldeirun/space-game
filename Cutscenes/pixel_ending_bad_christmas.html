@@ -115,10 +115,20 @@ for(let x=-10,i=0;x<W+20;x+=13,i++)far.push({x,w:9+h(i,7)*5|0,hh:28+h(i,8)*40|0,
 for(let x=-10,i=0;x<W+30;x+=24,i++)near.push({x,w:14+h(i,17)*8|0,hh:45+h(i,18)*50|0,n:h(i,19)});
 function bird(x,y,t,c){x=Math.round(x);y=Math.round(y);const up=Math.floor(t*5)%2,wy=up?-1:1;
   R(x-2,y+wy,1,1,c);R(x-1,y,1,1,c);R(x,y,1,1,c);R(x+1,y,1,1,c);R(x+2,y+wy,1,1,c)}
-function layer(arr,base,col,win,nests){
+const XLC=['#e03030','#30c040','#f2d24a','#3a8aff'];
+function layer(arr,base,col,win,nests){const blink=Math.floor(performance.now()/400);
   for(const b of arr){const top=base-b.hh;R(b.x,top,b.w,b.hh+60,col);R(b.x+2,top-3,b.w>>1,3,col);
     if(b.n<.3)R(b.x+b.w-4,top,4,3+(b.n*10|0),'#c8683a');
     for(let j=0;j<5;j++)if(h(b.x,j)>.72)R(b.x+2+(h(j,b.x)*(b.w-4)|0),top+6+j*9,1,2,win);
+    /* christmas: snow on the roofs, blinking string lights, wreaths, little rooftop trees */
+    R(b.x,top-1,b.w,1,'#e8eef2');R(b.x+2,top-4,b.w>>1,1,'#e8eef2');if(b.n<.3)R(b.x+b.w-4,top-1,4,1,'#e8eef2');
+    for(let x=b.x+1,i=0;x<b.x+b.w-1;x+=(nests?3:4),i++)R(x,top+1+(i%2),1,1,XLC[(i+blink+b.x)&3]);
+    if(nests&&b.n>=.3&&b.n<=.55){const cx=b.x+(b.w>>1),cy=top+16;
+      R(cx-1,cy-2,3,1,'#2f8a3a');R(cx-1,cy+2,3,1,'#2f8a3a');R(cx-2,cy-1,1,3,'#2f8a3a');R(cx+2,cy-1,1,3,'#2f8a3a');
+      R(cx-1,cy-1,1,1,'#e03030');R(cx+1,cy+1,1,1,'#f2d24a');R(cx,cy+3,1,2,'#e03030')}
+    if(nests&&b.n<.15){const x=b.x+3+(b.w>>2),y=top-4;
+      R(x,y-7,1,1,'#f2d24a');R(x-1,y-6,3,2,'#2f7a3a');R(x-2,y-4,5,2,'#2f7a3a');R(x-3,y-2,7,2,'#2f7a3a');
+      R(x,y,1,1,'#5a3a20');R(x-1,y-4,1,1,XLC[blink&3]);R(x+1,y-2,1,1,XLC[(blink+2)&3])}
     if(nests&&b.n>.55){R(b.x+2,top-3,b.w-4,3,'#6b4a28');R(b.x+4,top-5,b.w-8,2,'#8a6a38');
       R(b.x+1,top-6,1,3,'#6b4a28');R(b.x+b.w-2,top-7,1,4,'#6b4a28');R(b.x+(b.w>>1),top-7,1,2,'#d8d8e0')}}}
 function bgWorld(t,off,night){
