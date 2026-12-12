@@ -16,6 +16,7 @@ const GRIDS = {
   wrench: ['.....kkk.', '....ksksk', '....kskk.', '...ksssk.', '..ksssk..', '.ksssk...', 'ksssk....', 'kSSk.....', '.kk......'],
   rest: ['..kkkk...', '.kyyyk...', 'kyyyk....', 'kyyk..kk.', 'kyyk..kbk', 'kyyyk..k.', '.kyyykkyk', '..kyyyyk.', '...kkkk..'],
   heart: ['.kk...kk.', 'krrk.krrk', 'krwrkrrrk', 'krrrrrrrk', 'krrrrrrRk', '.krrrrRk.', '..krrRk..', '...kRk...', '....k....'],
+  broken: ['.kk...kk.', 'krrk.krrk', 'krwrkkrrk', 'krrrrkrrk', 'krrrkrrRk', '.krrrkRk.', '..krkRk..', '...kRk...', '....k....'],
   bolt: ['.....kkk.', '....kyyk.', '...kyyk..', '..kyyykk.', '.kyyyyyyk', '.kkkyyyk.', '...kyyk..', '..kyyk...', '..kkk....'],
   happy: ['..kkkkk..', '.kgggggk.', 'kgggggggk', 'kgkgggkgk', 'kgggggggk', 'kgkgggkgk', 'kggkkkggk', '.kgggggk.', '..kkkkk..'],
   hurt: ['..kkkkk..', '.kgwwggk.', 'kggwwgggk', 'kgkgggkgk', 'kgggggggk', 'kggkkkggk', 'kgkgggkgk', '.kgggggk.', '..kkkkk..'],

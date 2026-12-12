@@ -28,7 +28,7 @@ body {
 .px-icon { image-rendering: pixelated; vertical-align: middle; display: inline-block; }
 
 /* A pixel frame: dark border, gold outline with notched corners, hard drop shadow. */
-.panel, .tag, .gameover .card, .sign, .task-btn, .pause-btn {
+.panel, .gameover .card, .sign, .task-btn, .pause-btn {
   border: var(--px) solid var(--ink);
   border-radius: 0;
 }
@@ -60,18 +60,18 @@ body {
 }
 
 /* Bars: flat fill with a hard highlight, cut into blocks. */
-.track, .land-track, .m-track, .tag-progress {
+.track, .land-track, .status-progress {
   position: relative;
   background: var(--ink);
   border-radius: 0;
   overflow: hidden;
 }
-.track::after, .m-track::after {
+.track::after {
   content: '';
   position: absolute; inset: 0;
   background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), var(--ink) calc(10% - 2px) 10%);
 }
-.fill, .m-fill, .land-fill, .tag-progress > div {
+.fill, .land-fill, .status-progress > div {
   height: 100%;
   border-radius: 0;
   box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.35), inset 0 -3px 0 rgba(0, 0, 0, 0.25);
@@ -136,64 +136,22 @@ body {
 /* ---------- Name tags above astronauts ---------- */
 .labels-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
 .labels-layer > * { position: absolute; top: 0; left: 0; }
-.tag {
-  --suit: var(--gold);
-  pointer-events: auto;
-  cursor: pointer;
-  width: 120px;
-  padding: 3px 6px 5px;
+/* Status bubble over an alien: hidden unless it has an alert or is working. */
+.status { display: flex; flex-direction: column; align-items: center; gap: 3px; pointer-events: none; }
+.status-icons {
+  display: none; gap: 3px; padding: 3px 4px;
   background: var(--panel);
-  border-top: 6px solid var(--suit);
-  font-size: 17px;
-  box-shadow: 3px 3px 0 0 rgba(0, 0, 0, 0.5);
-}
-.tag.selected { outline: var(--px) solid var(--gold); z-index: 2; }
-.tag.dead { opacity: 0.6; filter: grayscale(1); }
-
-.tag-head { display: flex; align-items: center; gap: 5px; }
-.tag-dot { width: 8px; height: 8px; background: var(--suit); }
-.tag-name { flex: 1; font-weight: normal; font-size: 18px; }
-.tag-mood { display: flex; }
-.tag-task { display: flex; align-items: center; gap: 3px; color: var(--muted); margin: 1px 0 3px; white-space: nowrap; overflow: hidden; }
-.tag-task .px-icon { width: 11px; height: 11px; }
-.tag.walking .tag-task { color: var(--ice); }
-.tag.working .tag-task { color: var(--snow); }
-.tag.idle .tag-task { color: var(--gold); font-weight: normal; }
-
-.tag-progress { height: 5px; margin-bottom: 3px; }
-.tag-progress > div { background: var(--gold); box-shadow: none; }
-.tag:not(.working) .tag-progress { visibility: hidden; }
-
-/* Health / energy meters: icon, segmented bar colored by level, number. */
-.meter { display: grid; grid-template-columns: 13px 1fr 22px; align-items: center; gap: 4px; margin-top: 2px; line-height: 1.1; }
-.m-icon { display: flex; }
-.m-value { text-align: right; font-weight: normal; font-variant-numeric: tabular-nums; }
-.m-track { height: 9px; }
-.m-fill { transition: width 0.2s steps(3); }
-.hp[data-level='ok'] .m-fill { background: #5fd68f; }
-.en[data-level='ok'] .m-fill { background: var(--ice); }
-.meter[data-level='warn'] .m-fill { background: var(--gold); }
-.meter[data-level='crit'] .m-fill { background: #ff5d78; }
-.meter[data-level='warn'] .m-value { color: var(--gold); }
-.meter[data-level='crit'] .m-value { color: #ff5d78; }
-.meter[data-level='crit'] .m-icon { animation: shake 0.4s steps(2) infinite; }
-.meter[data-level='crit'] .m-track { animation: alarm 0.5s steps(1) infinite; }
-.tag.dead .meter .m-icon, .tag.dead .meter .m-track { animation: none; }
-@keyframes shake { 0%, 100% { transform: translateX(-2px); } 50% { transform: translateX(2px); } }
-
-/* Bouncing "!" when an astronaut is idle and wasting time. */
-.tag-alert {
-  display: none;
-  position: absolute; top: -18px; right: -10px;
-  width: 18px; height: 20px;
-  line-height: 20px; text-align: center;
-  font-weight: normal; font-size: 21px;
-  color: var(--ink); background: var(--gold);
   border: var(--px) solid var(--ink);
+  box-shadow: 0 0 0 2px var(--gold), 3px 3px 0 2px rgba(0, 0, 0, 0.5);
   animation: bounce 0.6s steps(2) infinite alternate;
 }
-.tag.idle .tag-alert { display: block; }
-@keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-6px); } }
+.status.alert .status-icons { display: flex; }
+.status-icons .px-icon { animation: blink 1s steps(1) infinite; }
+.status-progress { visibility: hidden; width: 28px; height: 5px; }
+.status.working .status-progress { visibility: visible; }
+.status-progress > div { background: var(--gold); box-shadow: none; }
+@keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+@keyframes blink { 0%, 70% { opacity: 1; } 71%, 100% { opacity: 0.35; } }
 
 /* ---------- Station signs ---------- */
 .sign {

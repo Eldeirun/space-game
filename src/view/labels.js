@@ -1,33 +1,12 @@
 // HTML overlays anchored to the pixel-art scene:
-// - a name tag above each astronaut: mood, current task, task progress, and big health/energy meters
+// - above each alien: a small bubble that only appears when something is wrong
+//   (broken heart: low health, lightning bolt: needs rest), plus a thin task progress bar while working
 // - a sign under each station; with an astronaut selected, clicking it assigns that task
 import { TASKS, STATIONS } from '../shared/contract.js';
 import { TASK_ICONS, icon } from './icons.js';
-import { SUIT_COLORS } from './aliens.js';
 
-const hex = (c) => `#${c.toString(16).padStart(6, '0')}`;
-const level = (v, warn, crit) => (v <= crit ? 'crit' : v <= warn ? 'warn' : 'ok');
-
-function moodFor(a, walking) {
-  if (a.health <= 0) return icon('skull');
-  if (a.health < 30) return icon('hurt');
-  if (a.task === 'rest' && !walking) return icon('rest');
-  if (a.energy < 20) return icon('tired');
-  if (walking) return icon('run');
-  if (a.task) return icon('busy');
-  return icon('happy');
-}
-
-function taskText(a, walking) {
-  const task = TASKS[a.task];
-  if (a.health <= 0) return 'lost in space';
-  if (!task) return a.energy < 20 ? 'Too tired, needs rest!' : 'Waiting for orders!';
-  const label = `${TASK_ICONS[task.id] ?? ''} ${task.id === 'rest' ? 'Resting' : task.label}`;
-  return walking ? `→ ${label}` : label;
-}
-
-const meterHtml = (cls, icon) =>
-  `<div class="meter ${cls}"><span class="m-icon">${icon}</span><div class="m-track"><div class="m-fill"></div></div><span class="m-value"></span></div>`;
+const LOW_HEALTH = 35;
+const LOW_ENERGY = 25;
 
 // innerHTML only when it changes, so icons don't reload every frame.
 function setHtml(el, html) {
@@ -46,35 +25,16 @@ export function createLabels(store, crew, view) {
   document.body.appendChild(layer);
   const tags = new Map(); // astronaut id -> parts
 
-  function tagFor(a, index) {
+  function tagFor(a) {
     let t = tags.get(a.id);
     if (t) return t;
     const div = document.createElement('div');
-    div.className = 'tag';
-    div.style.setProperty('--suit', hex(SUIT_COLORS[index % SUIT_COLORS.length]));
-    div.innerHTML = `
-      <div class="tag-head"><span class="tag-dot"></span><span class="tag-name"></span><span class="tag-mood"></span></div>
-      <div class="tag-task"></div>
-      <div class="tag-progress"><div></div></div>
-      ${meterHtml('hp', icon('heart', 1))}
-      ${meterHtml('en', icon('bolt', 1))}
-      <div class="tag-alert">!</div>`;
-    div.addEventListener('pointerdown', (e) => {
-      e.stopPropagation();
-      if (store.state.status === 'playing') store.emit('select', { id: a.id });
-    });
+    div.className = 'status';
+    div.innerHTML = '<div class="status-icons"></div><div class="status-progress"><div></div></div>';
     layer.appendChild(div);
-    const q = (s) => div.querySelector(s);
-    const meter = (cls) => ({ el: q(`.${cls}`), fill: q(`.${cls} .m-fill`), value: q(`.${cls} .m-value`) });
-    t = { div, name: q('.tag-name'), mood: q('.tag-mood'), task: q('.tag-task'), progress: q('.tag-progress > div'), hp: meter('hp'), en: meter('en') };
+    t = { div, icons: div.querySelector('.status-icons'), progress: div.querySelector('.status-progress > div') };
     tags.set(a.id, t);
     return t;
-  }
-
-  function setMeter(m, value, warn, crit) {
-    m.fill.style.width = `${value}%`;
-    m.value.textContent = Math.round(value);
-    m.el.dataset.level = level(value, warn, crit);
   }
 
   // Station signs, just below each station's floor pad.
@@ -93,26 +53,23 @@ export function createLabels(store, crew, view) {
 
   return {
     update(state) {
-      state.astronauts.forEach((a, i) => {
+      state.astronauts.forEach((a) => {
         const anchor = crew.anchors.get(a.id);
         if (!anchor) return;
-        const t = tagFor(a, i);
+        const t = tagFor(a);
         const dead = a.health <= 0;
         const spot = STATIONS[a.task];
         const walking = !dead && !!spot && Math.hypot(spot.x - a.x, spot.y - a.y) > 0.05;
-        const top = view.toScreen(anchor.x, anchor.y);
-        place(t.div, top.x, top.y, 0.5, 1);
-        t.name.textContent = a.name;
-        setHtml(t.mood, moodFor(a, walking));
-        setHtml(t.task, taskText(a, walking));
+        const working = !dead && !!a.task && !walking;
+        const icons = [];
+        if (!dead && a.health < LOW_HEALTH) icons.push(icon('broken'));
+        if (!dead && a.energy < LOW_ENERGY && a.task !== 'rest') icons.push(icon('bolt'));
+        setHtml(t.icons, icons.join(''));
+        t.div.classList.toggle('alert', icons.length > 0);
+        t.div.classList.toggle('working', working && a.task !== 'rest');
         t.progress.style.width = `${Math.min(1, a.taskProgress) * 100}%`;
-        setMeter(t.hp, a.health, 60, 30);
-        setMeter(t.en, a.energy, 40, 20);
-        t.div.classList.toggle('selected', state.selectedId === a.id);
-        t.div.classList.toggle('dead', dead);
-        t.div.classList.toggle('idle', !a.task && !dead);
-        t.div.classList.toggle('walking', walking);
-        t.div.classList.toggle('working', !!a.task && !walking && !dead);
+        const top = view.toScreen(anchor.x, anchor.y);
+        place(t.div, top.x, top.y - 4, 0.5, 1);
       });
 
       // Signs light up as click targets while an astronaut is selected.
