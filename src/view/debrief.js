@@ -91,7 +91,6 @@ export function createDebrief(store, recorder) {
       stat('Flight time', fmtTime(run.time)),
       stat(won ? 'Landed' : 'Reached', final ? dateFor(final.progress) : '-'),
       stat('Tasks done', run.tasksDone),
-      stat('Lowest health', Math.round(lows.health?.value ?? 100), lows.health?.who),
       stat('Lowest energy', Math.round(lows.energy?.value ?? 100), lows.energy?.who),
       ...RESOURCES.map((r) => stat(`Lowest ${RESOURCE_INFO[r].label}`, Math.round(lows[r]?.value ?? 100))),
     ].join('');

@@ -115,14 +115,14 @@ export function createHud(store, suitColor) {
 
       const dead = a.health <= 0;
       const index = state.astronauts.indexOf(a);
-      const whoKey = `${a.id}|${Math.round(a.health)}|${Math.round(a.energy)}|${dead}`;
+      const whoKey = `${a.id}|${Math.round(a.energy)}|${dead}`;
       if (whoKey !== lastWhoKey) {
         lastWhoKey = whoKey;
         who.innerHTML = '';
         const dot = el('span', 'dot');
         dot.style.background = suitColor(index);
         const stat = el('span', 'stat');
-        stat.innerHTML = dead ? `${icon('skull')} lost` : `${icon('heart')} ${Math.round(a.health)} ${icon('bolt')} ${Math.round(a.energy)}`;
+        stat.innerHTML = dead ? `${icon('skull')} lost` : `${icon('bolt')} ${Math.round(a.energy)}`;
         who.append(dot, el('strong', null, a.name), stat);
       }
       for (const [id, b] of Object.entries(taskButtons)) {

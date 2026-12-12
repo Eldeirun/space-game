@@ -297,7 +297,6 @@ body {
 .r-bars { display: flex; flex-direction: column; gap: 3px; }
 .r-bar { display: block; height: 5px; background: var(--ink); }
 .r-bar > span { display: block; height: 100%; }
-.r-bar.hp > span { background: var(--red); }
 .r-bar.en > span { background: var(--ice); }
 
 /* ---------- End-of-run debrief: fast-forward replay ---------- */

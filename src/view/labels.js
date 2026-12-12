@@ -1,11 +1,10 @@
 // HTML overlays anchored to the pixel-art scene:
 // - above each alien: a small bubble that only appears when something is wrong
-//   (broken heart: low health, lightning bolt: needs rest), plus a thin task progress bar while working
+//   (lightning bolt: needs rest), plus a thin task progress bar while working
 // - a sign under each station; with an astronaut selected, clicking it assigns that task
 import { TASKS, STATIONS } from '../shared/contract.js';
 import { TASK_ICONS, icon } from './icons.js';
 
-const LOW_HEALTH = 35;
 const LOW_ENERGY = 25;
 
 // innerHTML only when it changes, so icons don't reload every frame.
@@ -62,7 +61,6 @@ export function createLabels(store, crew, view) {
         const walking = !dead && !!dest && Math.hypot(dest.x - a.x, dest.y - a.y) > 0.05;
         const working = !dead && !!a.task && !walking;
         const icons = [];
-        if (!dead && a.health < LOW_HEALTH) icons.push(icon('broken'));
         if (!dead && a.energy < LOW_ENERGY && a.task !== 'rest') icons.push(icon('bolt'));
         setHtml(t.icons, icons.join(''));
         t.div.classList.toggle('alert', icons.length > 0);
