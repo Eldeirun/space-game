@@ -20,6 +20,8 @@ Stack: Vite + vanilla JavaScript + three.js. Run `npm install`, then `npm run de
 - `store.state` is the single source of truth. **Only sim mutates it**; view reads it.
 - View reports user input with `store.emit('select' | 'assignTask' | 'restart', ...)`.
 - Sim emits `'tick'` after updating and `'gameOver'` when the game ends.
+- Positions are top-down floor-plan coordinates (`STATIONS`, astronaut `x, y`). The sim walks
+  astronauts to their task's station before work starts; the view only draws them there.
 - Each frame `main.js` calls `sim.update(dt)` (dt in seconds) then `view.render()`.
 - Sim and view never import each other; they only import `src/shared/contract.js`.
 
