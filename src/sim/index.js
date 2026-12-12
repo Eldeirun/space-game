@@ -36,12 +36,51 @@ export function initSim(store) {
 
   return {
     update(dt) {
-      if (store.state.status === 'playing') {
-        store.state.astronauts.filter(isAlive).forEach((a) => updateTask(store.state, a, dt));
+      const state = store.state;
+      if (state.status === 'playing') {
+        decayResources(state, dt);
+        state.astronauts.filter(isAlive).forEach((a) => updateTask(state, a, dt));
+        hurtCrew(state, dt);
+        advanceLanding(state, dt);
+        checkGameOver(store);
       }
       store.emit('tick');
     },
   };
+}
+
+function decayResources(state, dt) {
+  for (const r of RESOURCES) {
+    state.resources[r] = clamp(state.resources[r] - B.DECAY[r] * dt, 0, 100);
+  }
+}
+
+// Each empty resource damages every living astronaut. Dead astronauts drop their task.
+function hurtCrew(state, dt) {
+  const emptyCount = RESOURCES.filter((r) => state.resources[r] === 0).length;
+  if (emptyCount === 0) return;
+  for (const a of state.astronauts.filter(isAlive)) {
+    a.health = clamp(a.health - B.EMPTY_RESOURCE_DAMAGE * emptyCount * dt, 0, 100);
+    if (!isAlive(a)) goIdle(a);
+  }
+}
+
+function advanceLanding(state, dt) {
+  const speed = state.resources.engine > B.ENGINE_FAST_THRESHOLD ? B.ENGINE_FAST_MULTIPLIER : 1;
+  state.progress = clamp(state.progress + (speed * dt) / B.LANDING_TIME, 0, 1);
+}
+
+function checkGameOver(store) {
+  const state = store.state;
+  let result = null;
+  if (state.resources.engine === 0) result = ['lost', 'The engine failed.'];
+  else if (!state.astronauts.some(isAlive)) result = ['lost', 'The whole crew died.'];
+  else if (state.progress >= 1) result = ['won', 'The ship landed in time for Christmas!'];
+  if (!result) return;
+
+  const [status, reason] = result;
+  state.status = status;
+  store.emit('gameOver', { status, reason });
 }
 
 // Advance one astronaut's task. taskProgress is 0-1.
