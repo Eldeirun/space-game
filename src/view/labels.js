@@ -58,8 +58,8 @@ export function createLabels(store, crew, view) {
         if (!anchor) return;
         const t = tagFor(a);
         const dead = a.health <= 0;
-        const spot = STATIONS[a.task];
-        const walking = !dead && !!spot && Math.hypot(spot.x - a.x, spot.y - a.y) > 0.05;
+        const dest = STATIONS[a.task] ?? a.target; // a task's station, or a floor spot from 'moveTo'
+        const walking = !dead && !!dest && Math.hypot(dest.x - a.x, dest.y - a.y) > 0.05;
         const working = !dead && !!a.task && !walking;
         const icons = [];
         if (!dead && a.health < LOW_HEALTH) icons.push(icon('broken'));

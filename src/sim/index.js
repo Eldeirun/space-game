@@ -1,7 +1,7 @@
 // Simulation (owned by Person A). The only code that mutates store.state.
-// Listens to view events ('select', 'assignTask', 'start', 'restart', 'pause', 'resume', 'setSpeed');
+// Listens to view events ('select', 'assignTask', 'moveTo', 'setCheatMode', 'start', 'restart', 'pause', 'resume', 'setSpeed');
 // emits 'tick' every update, 'taskDone' when a task completes and 'gameOver' when the game ends.
-import { RESOURCES, TASKS, STATIONS, createInitialState } from '../shared/contract.js';
+import { RESOURCES, TASKS, STATIONS, createInitialState, isOnDeck } from '../shared/contract.js';
 import * as B from './balance.js';
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
@@ -9,7 +9,8 @@ const isAlive = (a) => a.health > 0;
 
 export function initSim(store) {
   // Mutate in place: the view holds a reference to store.state.
-  const reset = () => Object.assign(store.state, createInitialState());
+  // Cheat mode is a setting, so it survives restarts.
+  const reset = () => Object.assign(store.state, createInitialState(), { cheatMode: store.state.cheatMode });
   reset(); // starts in 'menu'
 
   const findAstronaut = (id) => store.state.astronauts.find((a) => a.id === id);
@@ -18,11 +19,25 @@ export function initSim(store) {
     store.state.selectedId = id;
   });
 
+  const canCommand = (astronaut) => store.state.status === 'playing' && astronaut && isAlive(astronaut);
+
   store.on('assignTask', ({ id, taskId }) => {
     const astronaut = findAstronaut(id);
-    if (store.state.status !== 'playing' || !astronaut || !isAlive(astronaut) || !TASKS[taskId]) return;
+    if (!canCommand(astronaut) || !TASKS[taskId]) return;
     astronaut.task = taskId;
     astronaut.taskProgress = 0;
+    astronaut.target = null;
+  });
+
+  store.on('moveTo', ({ id, x, y }) => {
+    const astronaut = findAstronaut(id);
+    if (!canCommand(astronaut) || !isOnDeck(x, y)) return;
+    goIdle(astronaut);
+    astronaut.target = { x, y };
+  });
+
+  store.on('setCheatMode', ({ on }) => {
+    store.state.cheatMode = !!on;
   });
 
   store.on('start', () => {
@@ -53,8 +68,9 @@ export function initSim(store) {
       const state = store.state;
       const dt = realDt * state.speed;
       if (state.status === 'playing') {
-        decayResources(state, dt);
+        if (!state.cheatMode) decayResources(state, dt);
         for (const a of state.astronauts.filter(isAlive)) {
+          if (a.target && walkTowards(a, a.target, B.WALK_SPEED * dt)) a.target = null;
           const doneTaskId = updateTask(state, a, dt);
           if (doneTaskId) store.emit('taskDone', { id: a.id, taskId: doneTaskId });
         }
@@ -79,7 +95,10 @@ function hurtCrew(state, dt) {
   if (emptyCount === 0) return;
   for (const a of state.astronauts.filter(isAlive)) {
     a.health = clamp(a.health - B.EMPTY_RESOURCE_DAMAGE * emptyCount * dt, 0, 100);
-    if (!isAlive(a)) goIdle(a);
+    if (!isAlive(a)) {
+      goIdle(a);
+      a.target = null;
+    }
   }
 }
 

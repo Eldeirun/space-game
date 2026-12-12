@@ -27,10 +27,24 @@ export const STATIONS = {
   rest:         { x: 15,  y: 0 },
 };
 
+// Hull outline (counter-clockwise, nose pointing +x). The deck is the convex area inside it.
+export const SHIP_OUTLINE = [[-18, -5.5], [-16, -7.5], [10, -7.5], [16, -5], [20, -1.5], [20, 1.5], [16, 5], [10, 7.5], [-16, 7.5], [-18, 5.5]]
+  .map(([x, y]) => ({ x, y }));
+
+// True if (x, y) is on the deck, at least `margin` meters away from the hull walls.
+export function isOnDeck(x, y, margin = 0.8) {
+  return SHIP_OUTLINE.every((a, i) => {
+    const b = SHIP_OUTLINE[(i + 1) % SHIP_OUTLINE.length];
+    const cross = (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x);
+    return cross / Math.hypot(b.x - a.x, b.y - a.y) >= margin;
+  });
+}
+
 // Fresh game state. Sim can call this on 'restart'.
 export function createInitialState() {
   // x, y: position on the floor plan. An astronaut walks to its task's station before work starts.
-  const astronaut = (id, name, x, y) => ({ id, name, health: 100, energy: 100, task: null, taskProgress: 0, x, y });
+  // target: { x, y } spot it is walking to without a task (from 'moveTo'), else null.
+  const astronaut = (id, name, x, y) => ({ id, name, health: 100, energy: 100, task: null, taskProgress: 0, x, y, target: null });
   return {
     resources: Object.fromEntries(RESOURCES.map((r) => [r, 100])),
     astronauts: [
@@ -43,12 +57,15 @@ export function createInitialState() {
     status: 'menu',      // 'menu' (start screen) | 'playing' | 'paused' | 'won' | 'lost'; sim only advances while 'playing'
     selectedId: null,    // id of the selected astronaut
     speed: 1,            // game time multiplier (1 = normal); sim scales dt by it
+    cheatMode: false,    // true: resources don't deplete
   };
 }
 
 // Events (name -> payload):
 //   'select'     { id }               view -> sim: astronaut clicked (id may be null to deselect)
 //   'assignTask' { id, taskId }       view -> sim: give astronaut a task (taskId is a key of TASKS)
+//   'moveTo'     { id, x, y }         view -> sim: walk there without a task (ignored unless isOnDeck)
+//   'setCheatMode' { on }             view -> sim: turn cheat mode on/off
 //   'tick'       (none)               sim -> view: state changed this frame
 //   'taskDone'   { id, taskId }       sim -> view: an astronaut finished a task (not when it was abandoned)
 //   'gameOver'   { status, reason }   sim -> view: status is 'won' or 'lost'

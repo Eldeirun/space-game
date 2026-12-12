@@ -1,21 +1,29 @@
-// The crew as pixel-art sprites: goofy little green aliens in crew uniforms and Santa hats
+// The crew as pixel-art sprites: goofy little aliens in crew uniforms and Santa hats
 // (the state still calls them "astronauts"). Positions come from store.state; this only draws.
 import { STATIONS } from '../shared/contract.js';
 import { makeCanvas, outline, fillEllipse, ringEllipse, line, shade, hex, ISO } from './pixel.js';
 import { PALETTE, BUNKS, consolePos } from './world.js';
 
-// Uniform (identity) color per crew member; also used by the HUD and name tags.
-export const SUIT_COLORS = [PALETTE.red, 0xff7eb6, PALETTE.gold, PALETTE.ice];
+// Per crew member (in state.astronauts order): skin, suit and chest/antenna light colors,
+// matching the aliens in Cutscenes/intro.html (green, blue, purple, yellow-green).
+const LOOKS = [
+  { skin: 0x5ac85a, suit: 0xb8bcc8, light: 0xff5ac8 },
+  { skin: 0x4ac8b8, suit: 0xc8b8d8, light: 0xffd84a },
+  { skin: 0xa58ae8, suit: 0xa8c8c0, light: 0x5af0ff },
+  { skin: 0xc8d84a, suit: 0xc0c0c8, light: 0xff7a3a },
+];
+// Identity color per crew member (their skin); also used by the HUD and name tags.
+export const CREW_COLORS = LOOKS.map((l) => l.skin);
 
 const W = 20, H = 28;            // sprite body size (plus a 1px outline margin)
 const ANCHOR = { x: 11, y: 28 }; // feet, in the padded canvas
 
 // ---------- Sprite generation ----------
 
-function drawAlien(ctx, { suit, facing, side, pose, frame, dead, sleep }) {
-  const skin = dead ? 0x8a8fa2 : 0x7ed957;
+function drawAlien(ctx, { look, facing, side, pose, frame, dead, sleep }) {
+  const skin = dead ? 0x8a8fa2 : look.skin;
   const skinDark = shade(skin, 0.7), skinLight = shade(skin, 1.35);
-  const uni = dead ? 0x6a6f82 : suit;
+  const uni = dead ? 0x6a6f82 : look.suit;
   const px = (x, y, w, h, c) => { ctx.fillStyle = hex(c); ctx.fillRect(x + 1, y + 1, w, h); };
   const both = (x, y, w, h, c) => { px(x, y, w, h, c); px(W - x - w, y, w, h, c); }; // mirrored pair
   const ell = (cx, cy, rx, ry, c) => fillEllipse(ctx, cx + 1, cy + 1, rx, ry, c);
@@ -32,6 +40,7 @@ function drawAlien(ctx, { suit, facing, side, pose, frame, dead, sleep }) {
   // Pear-shaped body in the uniform, with a belt and gold buckle.
   ell(10, 19 + bob, 4.5, 4.2, uni);
   ell(9, 18.5 + bob, 2.5, 2.5, shade(uni, 1.2));
+  px(9, 17 + bob, 2, 2, dead ? 0x555a6e : look.light); // chest light
   px(5, 21 + bob, 10, 1, 0x2a2f45);
   px(9, 21 + bob, 2, 1, PALETTE.gold);
 
@@ -76,8 +85,8 @@ function drawAlien(ctx, { suit, facing, side, pose, frame, dead, sleep }) {
     }
   }
 
-  // Antennae with glowing bobbles in the identity color.
-  const bobble = dead ? 0x555a6e : shade(suit, 1.25);
+  // Antennae with glowing bobbles.
+  const bobble = dead ? 0x555a6e : look.light;
   both(5, 4 + hy, 1, 1, skin); both(4, 3 + hy, 1, 1, skin); both(3, 2 + hy, 1, 1, skin);
   both(2, 0 + hy, 2, 2, bobble);
 
@@ -132,7 +141,8 @@ export function createCrew() {
   function describe(a, i, state) {
     const dead = a.health <= 0;
     const spot = STATIONS[a.task];
-    const walking = !dead && !!spot && !atSpot(a, spot);
+    const dest = spot ?? a.target; // a task's station, or a free 'moveTo' spot
+    const walking = !dead && !!dest && !atSpot(a, dest);
     const resting = !dead && a.task === 'rest' && !walking;
     const working = !dead && !!spot && !walking && !resting;
 
@@ -151,12 +161,12 @@ export function createCrew() {
 
     // Which way the sprite faces.
     let dir = { x: 0, y: 1 };
-    if (walking) dir = screenDir(spot.x - a.x, spot.y - a.y);
+    if (walking) dir = screenDir(dest.x - a.x, dest.y - a.y);
     else if (working) { const c = consolePos(a.task); dir = screenDir(c.x - spot.x, c.y - spot.y); }
     const facing = dir.y >= 0 ? 'front' : 'back';
     const side = Math.abs(dir.x) < 0.5 ? 0 : dir.x > 0 ? 1 : -1;
 
-    return { dead, spot, walking, resting, working, pos, facing, side, lying: dead || resting };
+    return { dead, dest, walking, resting, working, pos, facing, side, lying: dead || resting };
   }
 
   return {
@@ -169,7 +179,8 @@ export function createCrew() {
       boxes.clear();
       anchors.clear();
       state.astronauts.forEach((a, i) => {
-        const suit = SUIT_COLORS[i % SUIT_COLORS.length];
+        const look = LOOKS[i % LOOKS.length];
+        const suit = look.skin; // identity color for floor markers
         const d = describe(a, i, state);
         const feet = P(d.pos.x, d.pos.y, d.pos.z);
         const selected = state.selectedId === a.id;
@@ -177,7 +188,7 @@ export function createCrew() {
         // Floor: identity-colored shadow, selection ring, dashed path while walking.
         floor.push((ctx) => {
           if (d.walking) {
-            const s = P(d.spot.x, d.spot.y);
+            const s = P(d.dest.x, d.dest.y);
             line(ctx, feet.x, feet.y, s.x, s.y, shade(suit, 1.1), [3, 3], Math.floor(-t * 12));
           }
           if (!d.resting) {
@@ -194,7 +205,7 @@ export function createCrew() {
         const pose = d.walking ? 'walk' : d.working ? 'work' : 'idle';
         const rate = pose === 'walk' ? 8 : pose === 'work' ? 6 : 1.5;
         const frame = d.lying ? 0 : Math.floor(t * rate + i * 0.37) % 2;
-        const opts = { suit, facing: d.lying ? 'front' : d.facing, side: d.lying ? 0 : d.side, pose: d.lying ? 'idle' : pose, frame, dead: d.dead, lying: d.lying, sleep: d.resting };
+        const opts = { look, facing: d.lying ? 'front' : d.facing, side: d.lying ? 0 : d.side, pose: d.lying ? 'idle' : pose, frame, dead: d.dead, lying: d.lying, sleep: d.resting };
         const img = sprite(opts);
 
         // Lying sprites are centred on the spot (on top of the bunk when resting); standing ones stand on it.
