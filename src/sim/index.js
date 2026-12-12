@@ -1,5 +1,5 @@
 // Simulation (owned by Person A). The only code that mutates store.state.
-// Listens to view events ('select', 'assignTask', 'restart', 'pause', 'resume'); emits 'tick' every update.
+// Listens to view events ('select', 'assignTask', 'start', 'restart', 'pause', 'resume'); emits 'tick' every update.
 import { RESOURCES, TASKS, STATIONS, createInitialState } from '../shared/contract.js';
 import * as B from './balance.js';
 
@@ -9,7 +9,7 @@ const isAlive = (a) => a.health > 0;
 export function initSim(store) {
   // Mutate in place: the view holds a reference to store.state.
   const reset = () => Object.assign(store.state, createInitialState());
-  reset();
+  reset(); // starts in 'menu'
 
   const findAstronaut = (id) => store.state.astronauts.find((a) => a.id === id);
 
@@ -24,7 +24,13 @@ export function initSim(store) {
     astronaut.taskProgress = 0;
   });
 
-  store.on('restart', reset);
+  store.on('start', () => {
+    if (store.state.status === 'menu') store.state.status = 'playing';
+  });
+  store.on('restart', () => {
+    reset();
+    store.state.status = 'playing';
+  });
 
   // update() only simulates while 'playing', so pausing freezes everything.
   store.on('pause', () => {
