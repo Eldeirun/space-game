@@ -1,7 +1,7 @@
 // HTML overlay: resource bars, landing progress and the task menu for the selected astronaut.
 // Reads store.state; user input is reported with store.emit only.
 import { RESOURCES, TASKS } from '../shared/contract.js';
-import { RESOURCE_INFO, TASK_ICONS } from './icons.js';
+import { RESOURCE_INFO, TASK_ICONS, icon } from './icons.js';
 
 const el = (tag, className, text) => {
   const e = document.createElement(tag);
@@ -32,7 +32,9 @@ export function createHud(store, suitColor) {
     const track = el('div', 'track');
     track.appendChild(fill);
     const value = el('span', 'value');
-    row.append(el('span', 'icon', RESOURCE_INFO[r].icon), el('span', 'label', RESOURCE_INFO[r].label), track, value);
+    const ic = el('span', 'icon');
+    ic.innerHTML = RESOURCE_INFO[r].icon;
+    row.append(ic, el('span', 'label', RESOURCE_INFO[r].label), track, value);
     row.dataset.res = r;
     resPanel.appendChild(row);
     bars[r] = { row, fill, value };
@@ -43,13 +45,18 @@ export function createHud(store, suitColor) {
   const landPanel = el('div', 'panel landing');
   const landHead = el('div', 'land-head');
   const today = el('span', 'today');
-  landHead.append(el('span', null, '🛰️ Landing'), today);
+  const landTitle = el('span', 'land-title');
+  landTitle.innerHTML = `${icon('planet')} Landing`;
+  landHead.append(landTitle, today);
   const landTrack = el('div', 'land-track');
   const landFill = el('div', 'land-fill');
-  const ship = el('div', 'land-ship', '🚀');
+  const ship = el('div', 'land-ship');
+  ship.innerHTML = icon('engine');
   landTrack.append(landFill, ship);
   const landFoot = el('div', 'land-foot');
-  landFoot.append(el('span', null, 'Dec 1'), el('span', 'goal', '🎄 Dec 24'));
+  const goal = el('span', 'goal');
+  goal.innerHTML = `${icon('tree')} Dec 24`;
+  landFoot.append(el('span', null, 'Dec 1'), goal);
   landPanel.append(landHead, landTrack, landFoot);
   root.appendChild(landPanel);
 
@@ -61,7 +68,7 @@ export function createHud(store, suitColor) {
   const taskButtons = {};
   Object.values(TASKS).forEach((task, i) => {
     const b = el('button', 'task-btn');
-    b.innerHTML = `<span class="t-icon">${TASK_ICONS[task.id] ?? '✨'}</span><span class="t-label">${task.label}</span><span class="t-meta">${task.duration}s · ${effectText(task)}</span><kbd>${i + 1}</kbd>`;
+    b.innerHTML = `<span class="t-icon">${TASK_ICONS[task.id] ?? ''}</span><span class="t-label">${task.label}</span><span class="t-meta">${task.duration}s · ${effectText(task)}</span><kbd>${i + 1}</kbd>`;
     b.addEventListener('click', () => assign(task.id));
     buttons.appendChild(b);
     taskButtons[task.id] = b;
@@ -115,8 +122,9 @@ export function createHud(store, suitColor) {
         who.innerHTML = '';
         const dot = el('span', 'dot');
         dot.style.background = suitColor(index);
-        who.append(dot, el('strong', null, a.name),
-          el('span', 'stat', dead ? '☠️ lost' : `❤️ ${Math.round(a.health)}  ⚡ ${Math.round(a.energy)}`));
+        const stat = el('span', 'stat');
+        stat.innerHTML = dead ? `${icon('skull')} lost` : `${icon('heart')} ${Math.round(a.health)} ${icon('bolt')} ${Math.round(a.energy)}`;
+        who.append(dot, el('strong', null, a.name), stat);
       }
       for (const [id, b] of Object.entries(taskButtons)) {
         b.disabled = dead || !playing;

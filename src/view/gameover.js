@@ -1,5 +1,6 @@
 // Win / lose screen. Shown on 'gameOver'; Restart emits 'restart'.
 import { dateFor } from './hud.js';
+import { icon } from './icons.js';
 
 export function createGameOver(store) {
   const overlay = document.createElement('div');
@@ -19,11 +20,11 @@ export function createGameOver(store) {
   const snow = overlay.querySelector('.snow');
   for (let i = 0; i < 60; i++) {
     const f = document.createElement('span');
-    f.textContent = i % 3 ? '•' : '❄';
+    if (i % 4 === 0) f.innerHTML = icon('snow', 2);
+    else f.className = 'flake';
     f.style.left = `${Math.random() * 100}%`;
     f.style.animationDuration = `${5 + Math.random() * 6}s`;
     f.style.animationDelay = `${-Math.random() * 10}s`;
-    f.style.fontSize = `${8 + Math.random() * 14}px`;
     snow.appendChild(f);
   }
 
@@ -40,7 +41,7 @@ export function createGameOver(store) {
     const alive = state.astronauts.filter((a) => a.health > 0).length;
     overlay.classList.toggle('won', won);
     overlay.classList.toggle('lost', !won);
-    q('.go-emoji').textContent = won ? '🎄🚀🎁' : '🌌💫🥶';
+    q('.go-emoji').innerHTML = (won ? ['tree', 'engine', 'gift'] : ['planet', 'skull', 'snow']).map((n) => icon(n, 4)).join('');
     q('h1').textContent = won ? 'Home for Christmas!' : 'Lost among the stars';
     q('.reason').textContent = reason ?? '';
     q('.summary').textContent = won
