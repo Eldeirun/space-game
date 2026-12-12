@@ -56,7 +56,7 @@ export function createHud(store, suitColor) {
   // Task menu (bottom).
   const taskPanel = el('div', 'panel tasks');
   const who = el('div', 'who');
-  const hint = el('div', 'hint', 'Click an astronaut, then a station or a button below');
+  const hint = el('div', 'hint', 'Click an alien, then a station or a button below');
   const buttons = el('div', 'task-buttons');
   const taskButtons = {};
   Object.values(TASKS).forEach((task, i) => {

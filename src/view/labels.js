@@ -102,7 +102,7 @@ export function createLabels(store, crew) {
         const walking = !dead && !!spot && Math.hypot(spot.x - a.x, spot.y - a.y) > 0.05;
         const lying = dead || (a.task === 'rest' && !walking);
 
-        t.obj.position.copy(entry.root.position).add(new THREE.Vector3(0, lying ? 1.6 : 3.3, -0.3));
+        t.obj.position.copy(entry.root.position).add(new THREE.Vector3(0, lying ? 1.6 : 4.1, -0.3));
         t.name.textContent = a.name;
         t.mood.textContent = moodFor(a, walking);
         t.task.textContent = taskText(a, walking);

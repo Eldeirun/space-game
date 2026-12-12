@@ -44,7 +44,7 @@ export function createGameOver(store) {
     q('h1').textContent = won ? 'Home for Christmas!' : 'Lost among the stars';
     q('.reason').textContent = reason ?? '';
     q('.summary').textContent = won
-      ? `${alive} of ${state.astronauts.length} astronauts made it down before Dec 24.`
+      ? `${alive} of ${state.astronauts.length} aliens made it down before Dec 24.`
       : `The voyage ended on ${dateFor(state.progress)}, ${Math.round(state.progress * 100)}% of the way home.`;
     overlay.classList.remove('hidden');
   });

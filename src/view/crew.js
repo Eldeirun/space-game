@@ -1,11 +1,12 @@
-// Astronauts: chunky white EVA suits with an identity stripe, gold visor, googly eyes and a Santa hat.
+// The crew, drawn as goofy little green aliens (the state still calls them "astronauts").
 // Positions come from store.state (sim walks them); this file only animates.
 import * as THREE from 'three';
 import { STATIONS } from '../shared/contract.js';
 import { PALETTE, toWorld } from './scene.js';
 
-export const SUIT_COLORS = [PALETTE.red, PALETTE.green, PALETTE.gold, PALETTE.ice];
-const SUIT_WHITE = 0xeef0f5;
+// Uniform (identity) color per crew member; also used by the HUD and name tags.
+export const SUIT_COLORS = [PALETTE.red, 0xff7eb6, PALETTE.gold, PALETTE.ice];
+const SKIN_GREEN = 0x7ed957;
 const DEAD_GREY = 0x6a6f82;
 const SCALE = 1.7;
 
@@ -17,75 +18,91 @@ function part(geometry, material, x = 0, y = 0, z = 0) {
   return m;
 }
 
-// A limb hanging from a pivot so it can swing: white tube, colored stripe, and a glove/boot at the end.
-function limb(suit, stripe, endMaterial, endGeometry, length, x, y) {
+// A skinny limb hanging from a pivot so it can swing: green tube, uniform cuff, and a hand/foot at the end.
+function limb(skin, uniform, endGeometry, length, x, y) {
   const pivot = new THREE.Group();
   pivot.position.set(x, y, 0);
-  pivot.add(part(new THREE.CapsuleGeometry(0.11, length, 3, 8), suit, 0, -length / 2 - 0.05, 0));
-  pivot.add(part(new THREE.CylinderGeometry(0.125, 0.125, 0.07, 8), stripe, 0, -length * 0.35, 0));
-  pivot.add(part(endGeometry, endMaterial, 0, -length - 0.14, 0.03));
+  pivot.add(part(new THREE.CapsuleGeometry(0.07, length, 3, 6), skin, 0, -length / 2 - 0.05, 0));
+  pivot.add(part(new THREE.CylinderGeometry(0.1, 0.1, 0.12, 8), uniform, 0, -0.06, 0));
+  pivot.add(part(endGeometry, skin, 0, -length - 0.12, 0.04));
   return pivot;
 }
 
-// Built facing +z, feet at y = 0.
-function buildAstronaut(color) {
-  const suit = std(SUIT_WHITE);
-  const stripe = std(color, { emissive: color, emissiveIntensity: 0 });
-  const grey = std(0x6b7088);
-  const dark = std(0x3a3f55);
+// Classic little green alien: huge bulb head, big black slanted eyes, antennae, crew uniform
+// in the identity color, and a Santa hat. Built facing +z, feet at y = 0.
+function buildAlien(color) {
+  const skin = std(SKIN_GREEN);
+  const uniform = std(color, { emissive: color, emissiveIntensity: 0 }); // the "stripe": glows when selected
+  const eyeBlack = std(0x0b0d14, { roughness: 0.1, metalness: 0.4 });
+  const white = std(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.6 });
 
   const root = new THREE.Group();  // placed on the deck, turns to face
   const body = new THREE.Group();  // bobs, waddles, lies down
   root.add(body);
   root.scale.setScalar(SCALE);
 
-  // Torso, chest control box and waist stripe.
-  const torso = part(new THREE.CapsuleGeometry(0.3, 0.28, 4, 10), suit, 0, 0.72, 0);
-  torso.scale.set(1.15, 1, 0.95);
+  // Little pear-shaped body in a crew uniform with a gold belt buckle.
+  const torso = part(new THREE.CapsuleGeometry(0.24, 0.22, 4, 10), uniform, 0, 0.62, 0);
+  torso.scale.set(1, 1, 0.85);
   body.add(torso);
-  body.add(part(new THREE.BoxGeometry(0.32, 0.18, 0.1), grey, 0, 0.78, 0.29));
-  [PALETTE.red, PALETTE.green, PALETTE.gold].forEach((c, i) => {
-    body.add(part(new THREE.SphereGeometry(0.025, 6, 4), std(c, { emissive: c, emissiveIntensity: 1 }), -0.08 + i * 0.08, 0.8, 0.345));
-  });
-  body.add(part(new THREE.CylinderGeometry(0.35, 0.35, 0.08, 12), stripe, 0, 0.5, 0));
+  body.add(part(new THREE.CylinderGeometry(0.255, 0.255, 0.07, 12), std(0x2a2f45), 0, 0.5, 0));
+  body.add(part(new THREE.BoxGeometry(0.1, 0.08, 0.05), std(PALETTE.gold, { metalness: 0.6 }), 0, 0.5, 0.23));
+  body.add(part(new THREE.CylinderGeometry(0.06, 0.08, 0.18, 6), skin, 0, 0.95, 0)); // neck
 
-  // Life-support backpack with a stripe and a wobbly antenna.
-  body.add(part(new THREE.BoxGeometry(0.55, 0.62, 0.26), suit, 0, 0.8, -0.36));
-  body.add(part(new THREE.BoxGeometry(0.56, 0.08, 0.27), stripe, 0, 1.0, -0.36));
-  const antenna = new THREE.Group();
-  antenna.position.set(0.18, 1.1, -0.42);
-  antenna.add(part(new THREE.CylinderGeometry(0.012, 0.012, 0.4, 4), dark, 0, 0.2, 0));
-  const blinker = part(new THREE.SphereGeometry(0.045, 6, 4), std(PALETTE.red, { emissive: PALETTE.red, emissiveIntensity: 1 }), 0, 0.42, 0);
-  antenna.add(blinker);
-  body.add(antenna);
+  // Everything from here to the hat goes on the head, which is tilted back on the neck
+  // so the face looks up at the top-down camera.
+  const head = new THREE.Group();
 
-  // Oversized helmet: neck ring, white shell, gold visor with googly eyes.
-  body.add(part(new THREE.TorusGeometry(0.22, 0.05, 6, 14), grey, 0, 1.08, 0).rotateX(Math.PI / 2));
-  body.add(part(new THREE.SphereGeometry(0.4, 14, 10), suit, 0, 1.42, 0));
-  const visor = part(new THREE.SphereGeometry(0.34, 14, 10), std(0xe0a83a, { metalness: 0.7, roughness: 0.25, emissive: 0x8a5a10, emissiveIntensity: 0.5 }), 0, 1.45, 0.16);
-  visor.scale.set(1, 1, 0.8);
-  body.add(visor);
+  // The big head: wide bulb on top, narrower chin below (teardrop).
+  const dome = part(new THREE.SphereGeometry(0.5, 16, 12), skin, 0, 1.5, 0);
+  dome.scale.set(1.12, 0.95, 1);
+  const chin = part(new THREE.SphereGeometry(0.3, 12, 8), skin, 0, 1.17, 0.06);
+  chin.scale.set(1, 1, 0.9);
+  head.add(dome, chin);
+
+  // Huge slanted black eyes with goofy sparkles.
   for (const side of [-1, 1]) {
-    // Googly eyes; pupils look up at the camera.
-    const eye = part(new THREE.SphereGeometry(0.1, 10, 8), std(0xffffff, { roughness: 0.3 }), side * 0.13, 1.5, 0.4);
-    eye.add(part(new THREE.SphereGeometry(0.05, 8, 6), std(0x111111), 0.01 * side, 0.06, 0.06));
-    body.add(eye);
+    const eye = part(new THREE.SphereGeometry(0.19, 14, 10), eyeBlack, side * 0.22, 1.42, 0.36);
+    eye.scale.set(1.15, 0.7, 0.55);
+    eye.rotation.set(-0.35, side * 0.35, side * 0.45); // outer corners up
+    eye.add(part(new THREE.SphereGeometry(0.06, 8, 6), white, side * -0.05, 0.06, 0.16));
+    eye.add(part(new THREE.SphereGeometry(0.03, 6, 4), white, side * 0.07, -0.05, 0.16));
+    head.add(eye);
+  }
+  // Small happy mouth.
+  const mouth = part(new THREE.TorusGeometry(0.06, 0.015, 4, 10, Math.PI), std(0x1d3a1a), 0, 1.15, 0.33);
+  mouth.rotation.z = Math.PI;
+  head.add(mouth);
+
+  // Two wobbly antennae with glowing bobbles (they blink).
+  const blinker = std(color, { emissive: color, emissiveIntensity: 1.5 });
+  for (const side of [-1, 1]) {
+    const antenna = new THREE.Group();
+    antenna.position.set(side * 0.22, 1.88, 0.05);
+    antenna.rotation.z = side * -0.45;
+    antenna.add(part(new THREE.CylinderGeometry(0.018, 0.018, 0.4, 4), skin, 0, 0.2, 0));
+    antenna.add(part(new THREE.SphereGeometry(0.075, 8, 6), blinker, 0, 0.42, 0));
+    head.add(antenna);
   }
 
-  // Santa hat perched on the helmet.
+  // Santa hat perched on the back of the head, between the antennae.
   const hat = new THREE.Group();
   hat.add(new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.4, 8), std(PALETTE.red)));
   hat.add(part(new THREE.TorusGeometry(0.2, 0.05, 6, 12), std(PALETTE.snow), 0, -0.18, 0).rotateX(Math.PI / 2));
   hat.add(part(new THREE.SphereGeometry(0.07, 6, 4), std(PALETTE.snow), 0.07, 0.2, 0));
-  hat.position.set(0.05, 1.82, -0.2); // pushed back so the visor stays visible from above
-  hat.rotation.set(-0.5, 0, -0.3);
-  body.add(hat);
+  hat.position.set(0.05, 1.98, -0.25);
+  hat.rotation.set(-0.6, 0, -0.3);
+  head.add(hat);
+  head.children.forEach((c) => { c.position.y -= 1.0; }); // pivot at the neck
+  head.position.y = 1.0;
+  head.rotation.x = -0.5;
+  body.add(head);
 
-  // Stubby arms and legs.
-  const glove = new THREE.SphereGeometry(0.12, 8, 6);
-  const boot = new THREE.BoxGeometry(0.2, 0.14, 0.3);
-  const arms = [-1, 1].map((side) => limb(suit, stripe, grey, glove, 0.3, side * 0.42, 0.95));
-  const legs = [-1, 1].map((side) => limb(suit, stripe, dark, boot, 0.22, side * 0.15, 0.48));
+  // Skinny arms and legs with round hands and big flat feet.
+  const hand = new THREE.SphereGeometry(0.09, 8, 6);
+  const foot = new THREE.SphereGeometry(0.12, 8, 6).scale(1, 0.5, 1.5);
+  const arms = [-1, 1].map((side) => limb(skin, uniform, hand, 0.32, side * 0.3, 0.82));
+  const legs = [-1, 1].map((side) => limb(skin, uniform, foot, 0.22, side * 0.12, 0.42));
   arms.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * 0.35; });
   body.add(...arms, ...legs);
 
@@ -96,7 +113,7 @@ function buildAstronaut(color) {
   ring.rotation.x = Math.PI / 2;
   root.add(shadow, ring);
 
-  return { root, body, suit, stripe, ring, arms, legs, blinker, color };
+  return { root, body, skin, uniform, ring, arms, legs, blinker, color };
 }
 
 // Where to draw an astronaut: sim position, nudged apart when several share a station,
@@ -125,7 +142,7 @@ export function createCrew(scene, stations) {
   function entryFor(astronaut, index) {
     let e = entries.get(astronaut.id);
     if (!e) {
-      e = buildAstronaut(SUIT_COLORS[index % SUIT_COLORS.length]);
+      e = buildAlien(SUIT_COLORS[index % SUIT_COLORS.length]);
       e.root.position.copy(toWorld(astronaut));
       e.body.traverse((o) => { o.userData.astronautId = astronaut.id; });
 
@@ -175,17 +192,17 @@ export function createCrew(scene, stations) {
         e.arms[1].rotation.x = working ? -1.2 + Math.cos(t * 14 + i) * 0.3 : swing * 0.6;
         e.body.rotation.z = walking ? swing * 0.12 : 0;
         e.body.rotation.x += ((lying ? -Math.PI / 2 : 0) - e.body.rotation.x) * Math.min(1, dt * 6);
-        // Lying on the back puts the head at z = -1.4, so shift forward to stay centred; bunks are 0.35 high.
+        // Lying on the back puts the head at z = -1.5, so shift forward to stay centred; bunks are 0.35 high.
         const onBunk = lying && !dead ? 0.35 / SCALE : 0;
-        e.body.position.y = lying ? 0.45 + onBunk : Math.abs(swing) * 0.08 + (walking ? 0 : Math.sin(t * 2 + i) * 0.03);
-        e.body.position.z = lying ? 0.7 : 0;
+        e.body.position.y = lying ? 0.55 + onBunk : Math.abs(swing) * 0.08 + (walking ? 0 : Math.sin(t * 2 + i) * 0.03);
+        e.body.position.z = lying ? 0.8 : 0;
 
-        // Colors: grey when dead, glowing stripe when selected, blinking antenna.
+        // Colors: grey when dead, glowing uniform when selected, blinking antennae.
         const selected = state.selectedId === a.id;
-        e.suit.color.setHex(dead ? DEAD_GREY : SUIT_WHITE);
-        e.stripe.color.setHex(dead ? DEAD_GREY : e.color);
-        e.stripe.emissiveIntensity = selected ? 0.6 + Math.sin(t * 6) * 0.3 : 0;
-        e.blinker.visible = !dead && Math.sin(t * 4 + i) > 0;
+        e.skin.color.setHex(dead ? DEAD_GREY : SKIN_GREEN);
+        e.uniform.color.setHex(dead ? DEAD_GREY : e.color);
+        e.uniform.emissiveIntensity = selected ? 0.6 + Math.sin(t * 6) * 0.3 : 0;
+        e.blinker.emissiveIntensity = dead ? 0 : 0.4 + Math.max(0, Math.sin(t * 4 + i)) * 1.6;
         e.ring.visible = selected;
         e.ring.scale.setScalar(1 + Math.sin(t * 5) * 0.08);
 
