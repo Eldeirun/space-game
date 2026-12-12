@@ -11,6 +11,7 @@ export const CONTROLS_HTML = `
     <li><b>Click</b> an alien to select it</li>
     <li><b>Click</b> a station, or press <b>1-${Object.keys(TASKS).length}</b>, to give it a task</li>
     <li><b>Esc</b> deselect &middot; <b>P</b> pause</li>
+    <li><b>-</b> / <b>+</b> game speed</li>
   </ul>`;
 
 export function createPauseMenu(store) {

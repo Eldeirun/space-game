@@ -10,6 +10,7 @@ import { createPauseMenu } from './pausemenu.js';
 import { createStartMenu } from './startmenu.js';
 import { createSounds } from './sounds.js';
 import { createCutscenes } from './cutscenes.js';
+import { createSpeedControl } from './speed.js';
 
 // The ship's bounding box in native pixels is about 380 x 230; pick the largest whole-number
 // zoom that fits it, so every art pixel is an exact square of screen pixels.
@@ -51,6 +52,7 @@ export function initView(store) {
   const startMenu = createStartMenu(store);
   createSounds(store);
   const cutscenes = createCutscenes(store);
+  const speed = createSpeedControl(store);
   const hud = createHud(store, (i) => `#${SUIT_COLORS[i % SUIT_COLORS.length].toString(16).padStart(6, '0')}`);
 
   // Click an alien to select it. With one selected, click a station to send them there.
@@ -98,6 +100,7 @@ export function initView(store) {
       pauseMenu.update(state);
       startMenu.update(state);
       cutscenes.update(state);
+      speed.update(state);
     },
   };
 }

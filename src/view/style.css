@@ -254,3 +254,21 @@ body {
 }
 .cutscene-gate.hidden { display: none; }
 .cutscene-gate .restart-hint { color: var(--muted); }
+
+/* Game speed buttons, left of the pause button. */
+.speed-bar {
+  position: fixed; top: 16px; right: 76px; z-index: 3;
+  display: flex; gap: 4px;
+}
+.speed-btn {
+  height: 48px; min-width: 46px; padding: 0 8px;
+  font-family: 'Press Start 2P', monospace; font-size: 11px;
+  color: var(--snow);
+  background: var(--panel);
+  border: var(--px) solid var(--ink);
+  border-radius: 0;
+  cursor: pointer;
+  box-shadow: inset 0 -4px 0 0 var(--panel-2), 0 4px 0 0 var(--ink);
+}
+.speed-btn:hover { color: var(--gold); }
+.speed-btn.active { color: var(--ink); background: var(--gold); box-shadow: inset 0 -4px 0 0 #b88b2a, 0 4px 0 0 var(--ink); }
