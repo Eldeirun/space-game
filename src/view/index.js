@@ -5,6 +5,7 @@ import { buildWorld } from './scene.js';
 import { createCrew, SUIT_COLORS } from './crew.js';
 import { createHud } from './hud.js';
 import { createLabels } from './labels.js';
+import { createGameOver } from './gameover.js';
 
 export function initView(store) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -20,6 +21,7 @@ export function initView(store) {
   const world = buildWorld(scene);
   const crew = createCrew(scene);
   const labels = createLabels(store, crew);
+  const gameOver = createGameOver(store);
   const hud = createHud(store, (i) => `#${SUIT_COLORS[i % SUIT_COLORS.length].toString(16).padStart(6, '0')}`);
   const clock = new THREE.Clock();
 
@@ -56,6 +58,7 @@ export function initView(store) {
       crew.update(state, t, dt);
       labels.update(state);
       hud.update(state);
+      gameOver.update(state);
       renderer.render(scene, camera);
       labels.render(scene, camera);
     },
