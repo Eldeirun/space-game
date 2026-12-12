@@ -286,3 +286,25 @@ body {
 .cheat-btn:hover { background: #222a52; }
 .cheat-btn.on { color: var(--ink); background: var(--green); box-shadow: inset 0 -4px 0 0 #2a7a4c, 0 4px 0 0 var(--ink); }
 .cheat-btn:active { transform: translateY(4px); }
+
+/* ---------- Crew roster (left, under the supplies) ---------- */
+.roster { top: 200px; left: 16px; width: 260px; }
+.roster-row {
+  display: grid; grid-template-columns: 12px 56px 1fr 54px; align-items: center; gap: 6px;
+  width: 100%; margin: 4px 0; padding: 4px 6px;
+  font: inherit; font-size: 19px; text-align: left; color: var(--snow);
+  background: var(--panel-2); border: var(--px) solid var(--ink); border-radius: 0;
+  cursor: pointer;
+}
+.roster-row:hover:not(:disabled) { background: #2a3466; }
+.roster-row.selected { outline: var(--px) solid var(--gold); background: #2a3466; }
+.roster-row.dead { opacity: 0.5; filter: grayscale(1); cursor: default; }
+.r-dot { width: 12px; height: 12px; box-shadow: 0 0 0 2px var(--ink); }
+.r-doing { display: flex; align-items: center; gap: 3px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.r-doing .px-icon { width: 11px; height: 11px; }
+.roster-row.idle .r-doing { color: var(--gold); }
+.r-bars { display: flex; flex-direction: column; gap: 3px; }
+.r-bar { display: block; height: 5px; background: var(--ink); }
+.r-bar > span { display: block; height: 100%; }
+.r-bar.hp > span { background: var(--red); }
+.r-bar.en > span { background: var(--ice); }

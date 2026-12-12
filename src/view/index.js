@@ -12,6 +12,7 @@ import { createSounds } from './sounds.js';
 import { createCheatToggle } from './cheatmode.js';
 import { createCutscenes } from './cutscenes.js';
 import { createSpeedControl } from './speed.js';
+import { createRoster } from './roster.js';
 
 // The ship's bounding box in native pixels is about 380 x 230; pick the largest whole-number
 // zoom that fits it, so every art pixel is an exact square of screen pixels.
@@ -54,7 +55,9 @@ export function initView(store) {
   const cheatToggle = createCheatToggle(store);
   const cutscenes = createCutscenes(store);
   const speed = createSpeedControl(store);
-  const hud = createHud(store, (i) => `#${CREW_COLORS[i % CREW_COLORS.length].toString(16).padStart(6, '0')}`);
+  const crewColor = (i) => `#${CREW_COLORS[i % CREW_COLORS.length].toString(16).padStart(6, '0')}`;
+  const hud = createHud(store, crewColor);
+  const roster = createRoster(store, crewColor); // after the HUD: it goes inside the .hud layer
 
   // Click an alien to select it. With one selected, click a station to give it that task,
   // or anywhere else on the deck to walk there. Click outside the ship to deselect.
@@ -105,6 +108,7 @@ export function initView(store) {
       cheatToggle.update(state);
       cutscenes.update(state);
       speed.update(state);
+      roster.update(state);
     },
   };
 }
