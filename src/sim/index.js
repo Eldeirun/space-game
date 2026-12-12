@@ -1,5 +1,5 @@
 // Simulation (owned by Person A). The only code that mutates store.state.
-// Listens to view events ('select', 'assignTask', 'start', 'restart', 'pause', 'resume');
+// Listens to view events ('select', 'assignTask', 'start', 'restart', 'pause', 'resume', 'setSpeed');
 // emits 'tick' every update, 'taskDone' when a task completes and 'gameOver' when the game ends.
 import { RESOURCES, TASKS, STATIONS, createInitialState } from '../shared/contract.js';
 import * as B from './balance.js';
@@ -29,8 +29,15 @@ export function initSim(store) {
     if (store.state.status === 'menu') store.state.status = 'playing';
   });
   store.on('restart', () => {
+    const { speed } = store.state; // the chosen game speed survives a restart
     reset();
+    store.state.speed = speed;
     store.state.status = 'playing';
+  });
+
+  // Game time multiplier, kept to a sane range.
+  store.on('setSpeed', ({ speed }) => {
+    if (Number.isFinite(speed)) store.state.speed = clamp(speed, 0.25, 4);
   });
 
   // update() only simulates while 'playing', so pausing freezes everything.
@@ -42,8 +49,9 @@ export function initSim(store) {
   });
 
   return {
-    update(dt) {
+    update(realDt) {
       const state = store.state;
+      const dt = realDt * state.speed;
       if (state.status === 'playing') {
         decayResources(state, dt);
         for (const a of state.astronauts.filter(isAlive)) {
