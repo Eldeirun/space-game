@@ -1,9 +1,10 @@
 // HTML overlays anchored to the pixel-art scene:
-// - a name tag above each astronaut: mood, current task, task progress, and big health/energy meters
+// - a name tag above the selected astronaut: mood, current task, task progress, and big health/energy meters
+//   (unselected ones only show a bouncing '!' while idle)
 // - a sign under each station; with an astronaut selected, clicking it assigns that task
 import { TASKS, STATIONS } from '../shared/contract.js';
 import { TASK_ICONS, icon } from './icons.js';
-import { SUIT_COLORS } from './aliens.js';
+import { CREW_COLORS } from './aliens.js';
 
 const hex = (c) => `#${c.toString(16).padStart(6, '0')}`;
 const level = (v, warn, crit) => (v <= crit ? 'crit' : v <= warn ? 'warn' : 'ok');
@@ -21,7 +22,7 @@ function moodFor(a, walking) {
 function taskText(a, walking) {
   const task = TASKS[a.task];
   if (a.health <= 0) return 'lost in space';
-  if (!task) return a.energy < 20 ? 'Too tired, needs rest!' : 'Waiting for orders!';
+  if (!task) return walking ? '→ Walking' : a.energy < 20 ? 'Too tired, needs rest!' : 'Waiting for orders!';
   const label = `${TASK_ICONS[task.id] ?? ''} ${task.id === 'rest' ? 'Resting' : task.label}`;
   return walking ? `→ ${label}` : label;
 }
@@ -51,7 +52,7 @@ export function createLabels(store, crew, view) {
     if (t) return t;
     const div = document.createElement('div');
     div.className = 'tag';
-    div.style.setProperty('--suit', hex(SUIT_COLORS[index % SUIT_COLORS.length]));
+    div.style.setProperty('--suit', hex(CREW_COLORS[index % CREW_COLORS.length]));
     div.innerHTML = `
       <div class="tag-head"><span class="tag-dot"></span><span class="tag-name"></span><span class="tag-mood"></span></div>
       <div class="tag-task"></div>
@@ -98,8 +99,8 @@ export function createLabels(store, crew, view) {
         if (!anchor) return;
         const t = tagFor(a, i);
         const dead = a.health <= 0;
-        const spot = STATIONS[a.task];
-        const walking = !dead && !!spot && Math.hypot(spot.x - a.x, spot.y - a.y) > 0.05;
+        const dest = STATIONS[a.task] ?? a.target;
+        const walking = !dead && !!dest && Math.hypot(dest.x - a.x, dest.y - a.y) > 0.05;
         const top = view.toScreen(anchor.x, anchor.y);
         place(t.div, top.x, top.y, 0.5, 1);
         t.name.textContent = a.name;
@@ -110,7 +111,7 @@ export function createLabels(store, crew, view) {
         setMeter(t.en, a.energy, 40, 20);
         t.div.classList.toggle('selected', state.selectedId === a.id);
         t.div.classList.toggle('dead', dead);
-        t.div.classList.toggle('idle', !a.task && !dead);
+        t.div.classList.toggle('idle', !a.task && !walking && !dead);
         t.div.classList.toggle('walking', walking);
         t.div.classList.toggle('working', !!a.task && !walking && !dead);
       });

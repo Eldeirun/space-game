@@ -1,6 +1,6 @@
 // The ship and everything around it, drawn as isometric pixel art.
 // Plan coordinates (x, y in meters) come from contract.js; `P` projects them to native pixels.
-import { STATIONS } from '../shared/contract.js';
+import { STATIONS, SHIP_OUTLINE } from '../shared/contract.js';
 import { fillPoly, fillEllipse, ringEllipse, line, isoBox, isoCylinder, shade, hex, makeCanvas, ISO } from './pixel.js';
 
 export const PALETTE = {
@@ -27,8 +27,7 @@ export const STATION_COLORS = {
 };
 
 // Ship outline (plan coords, counter-clockwise), nose pointing +x.
-const HULL = [[-18, -5.5], [-16, -7.5], [10, -7.5], [16, -5], [20, -1.5], [20, 1.5], [16, 5], [10, 7.5], [-16, 7.5], [-18, 5.5]]
-  .map(([x, y]) => ({ x, y }));
+const HULL = SHIP_OUTLINE;
 const WALL_H = 2.0;
 const RAIL_H = 0.35;
 

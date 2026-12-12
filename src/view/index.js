@@ -1,14 +1,16 @@
 // View (owned by Person B). Draws store.state as isometric pixel art and emits user input events.
 // Reads store.state only; never mutates it.
+import { isOnDeck } from '../shared/contract.js';
 import { makeCanvas, makeProjection } from './pixel.js';
 import { createWorld } from './world.js';
-import { createCrew, SUIT_COLORS } from './aliens.js';
+import { createCrew, CREW_COLORS } from './aliens.js';
 import { createHud } from './hud.js';
 import { createLabels } from './labels.js';
 import { createGameOver } from './gameover.js';
 import { createPauseMenu } from './pausemenu.js';
 import { createStartMenu } from './startmenu.js';
 import { createSounds } from './sounds.js';
+import { createCheatToggle } from './cheatmode.js';
 import { createCutscenes } from './cutscenes.js';
 
 // The ship's bounding box in native pixels is about 380 x 230; pick the largest whole-number
@@ -50,29 +52,33 @@ export function initView(store) {
   const pauseMenu = createPauseMenu(store);
   const startMenu = createStartMenu(store);
   createSounds(store);
+  const cheatToggle = createCheatToggle(store);
   const cutscenes = createCutscenes(store);
-  const hud = createHud(store, (i) => `#${SUIT_COLORS[i % SUIT_COLORS.length].toString(16).padStart(6, '0')}`);
+  const hud = createHud(store, (i) => `#${CREW_COLORS[i % CREW_COLORS.length].toString(16).padStart(6, '0')}`);
 
-  // Click an alien to select it. With one selected, click a station to send them there.
-  // Click empty space to deselect.
+  // Click an alien to select it. With one selected, click a station to give it that task,
+  // or anywhere else on the deck to walk there. Click outside the ship to deselect.
   function pick(event) {
     const rect = canvas.getBoundingClientRect();
     const nx = (event.clientX - rect.left) / scale, ny = (event.clientY - rect.top) / scale;
     const astronautId = crew.hit(nx, ny);
-    const taskId = astronautId == null ? world.stationAt(view.unproject(nx, ny)) : null;
-    return { astronautId, taskId };
+    const floor = view.unproject(nx, ny);
+    const taskId = astronautId == null ? world.stationAt(floor) : null;
+    const onDeck = astronautId == null && !taskId && isOnDeck(floor.x, floor.y);
+    return { astronautId, taskId, floor, onDeck };
   }
   canvas.addEventListener('pointerdown', (event) => {
     const { status, selectedId } = store.state;
     if (status !== 'playing') return;
-    const { astronautId, taskId } = pick(event);
-    if (astronautId == null && taskId && selectedId != null) store.emit('assignTask', { id: selectedId, taskId });
+    const { astronautId, taskId, floor, onDeck } = pick(event);
+    if (selectedId != null && taskId) store.emit('assignTask', { id: selectedId, taskId });
+    else if (selectedId != null && onDeck) store.emit('moveTo', { id: selectedId, x: floor.x, y: floor.y });
     else store.emit('select', { id: astronautId });
   });
   canvas.addEventListener('pointermove', (event) => {
-    const { astronautId, taskId } = pick(event);
-    const clickable = astronautId != null || (taskId && store.state.selectedId != null);
-    canvas.style.cursor = clickable ? 'pointer' : 'default';
+    const { astronautId, taskId, onDeck } = pick(event);
+    const selected = store.state.selectedId != null;
+    canvas.style.cursor = astronautId != null || (selected && taskId) ? 'pointer' : selected && onDeck ? 'crosshair' : 'default';
   });
 
   const start = performance.now();
@@ -96,6 +102,7 @@ export function initView(store) {
       hud.update(state);
       gameOver.update(state);
       pauseMenu.update(state);
+      cheatToggle.update(state);
       startMenu.update(state);
       cutscenes.update(state);
     },

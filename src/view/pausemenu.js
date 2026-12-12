@@ -10,6 +10,7 @@ export const CONTROLS_HTML = `
   <ul class="controls">
     <li><b>Click</b> an alien to select it</li>
     <li><b>Click</b> a station, or press <b>1-${Object.keys(TASKS).length}</b>, to give it a task</li>
+    <li><b>Click</b> the floor to walk there</li>
     <li><b>Esc</b> deselect &middot; <b>P</b> pause</li>
   </ul>`;
 
