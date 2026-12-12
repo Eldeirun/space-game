@@ -82,12 +82,11 @@ export function createHud(store, suitColor) {
     store.emit('assignTask', { id: selectedId, taskId });
   }
 
-  // Keyboard: number keys assign tasks to the selected astronaut, Esc deselects.
+  // Keyboard: number keys assign tasks to the selected astronaut (Esc is handled in pausemenu.js).
   const taskIds = Object.keys(TASKS);
   window.addEventListener('keydown', (e) => {
     const n = Number(e.key);
     if (n >= 1 && n <= taskIds.length) assign(taskIds[n - 1]);
-    if (e.key === 'Escape' && store.state.status === 'playing') store.emit('select', { id: null });
   });
 
   let lastWhoKey = '';

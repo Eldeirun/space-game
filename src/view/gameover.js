@@ -32,7 +32,7 @@ export function createGameOver(store) {
   const restart = () => store.emit('restart');
   q('.restart').addEventListener('click', restart);
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && store.state.status !== 'playing') restart();
+    if (e.key === 'Enter' && (store.state.status === 'won' || store.state.status === 'lost')) restart();
   });
 
   store.on('gameOver', ({ status, reason }) => {
