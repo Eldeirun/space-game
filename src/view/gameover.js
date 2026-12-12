@@ -38,14 +38,13 @@ export function createGameOver(store) {
   store.on('gameOver', ({ status, reason }) => {
     const state = store.state;
     const won = status === 'won';
-    const alive = state.astronauts.filter((a) => a.health > 0).length;
     overlay.classList.toggle('won', won);
     overlay.classList.toggle('lost', !won);
     q('.go-emoji').innerHTML = (won ? ['tree', 'engine', 'gift'] : ['planet', 'skull', 'snow']).map((n) => icon(n, 4)).join('');
     q('h1').textContent = won ? 'Home for Christmas!' : 'Lost among the stars';
     q('.reason').textContent = reason ?? '';
     q('.summary').textContent = won
-      ? `${alive} of ${state.astronauts.length} aliens made it down before Dec 24.`
+      ? ''
       : `The voyage ended on ${dateFor(state.progress)}, ${Math.round(state.progress * 100)}% of the way home.`;
     overlay.classList.remove('hidden');
   });
