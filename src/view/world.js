@@ -279,31 +279,129 @@ function makeStars(n) {
   }));
 }
 
-// Pixel planet with ordered-dither shading, cached per radius.
-const planetCache = new Map();
-function planetSprite(r) {
-  if (planetCache.has(r)) return planetCache.get(r);
-  const size = r * 2 + 2;
-  const { canvas, ctx } = makeCanvas(size, size);
-  const bayer = [[0, 2], [3, 1]];
-  const land = (x, y) => Math.sin(x * 3.1 + Math.sin(y * 2.3)) + Math.sin(y * 4.7 - x * 1.3) > 0.9;
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const nx = (x + 0.5 - size / 2) / r, ny = (y + 0.5 - size / 2) / r;
-      const d = nx * nx + ny * ny;
-      if (d > 1) continue;
-      const nz = Math.sqrt(1 - d);
-      const light = nx * -0.5 + ny * -0.55 + nz * 0.67; // lit from the top-left
-      const lv = light * 4 + bayer[y % 2][x % 2] / 4;
-      const isLand = land(nx * 2, ny * 2);
-      const isCap = ny < -0.72 + Math.sin(nx * 9) * 0.05;
-      const base = isCap ? PALETTE.snow : isLand ? PALETTE.green : 0x3b7dd8;
-      ctx.fillStyle = lv > 2.6 ? shade(base, 1.25) : lv > 1.2 ? hex(base) : lv > 0.3 ? shade(base, 0.65) : shade(base, 0.38);
-      ctx.fillRect(x, y, 1, 1);
-    }
+// ---------- Earth ----------
+// A small equirectangular map (2.5 degrees per cell) built from coarse continent outlines,
+// wrapped onto a tilted, slowly turning sphere with dithered day/night shading.
+
+const CONTINENTS = [
+  // North America
+  [[-168, 66], [-160, 71], [-140, 70], [-125, 70], [-95, 72], [-80, 73], [-62, 60], [-56, 52], [-66, 45], [-70, 42], [-76, 35], [-81, 31], [-80, 25], [-82, 27], [-84, 30], [-90, 29], [-97, 27], [-97, 21], [-92, 18], [-87, 21], [-88, 15], [-83, 10], [-78, 8], [-86, 12], [-92, 15], [-105, 20], [-110, 24], [-115, 30], [-117, 33], [-124, 40], [-124, 48], [-130, 55], [-140, 60], [-152, 58], [-165, 60]],
+  // Greenland
+  [[-55, 60], [-44, 60], [-20, 70], [-18, 80], [-40, 83], [-65, 80], [-72, 77], [-58, 70]],
+  // South America
+  [[-80, 8], [-72, 12], [-62, 10], [-50, 0], [-35, -6], [-39, -14], [-41, -22], [-48, -26], [-53, -34], [-58, -38], [-65, -41], [-66, -48], [-69, -52], [-74, -53], [-73, -42], [-71, -30], [-70, -18], [-76, -14], [-81, -5], [-80, 0], [-78, 7]],
+  // Eurasia
+  [[-10, 36], [-9, 43], [-2, 44], [-5, 48], [0, 50], [5, 53], [8, 57], [5, 62], [15, 69], [28, 71], [40, 67], [60, 69], [70, 73], [80, 73], [100, 77], [115, 74], [140, 72], [160, 70], [180, 68], [180, 65], [170, 60], [160, 55], [155, 50], [140, 46], [135, 35], [127, 35], [122, 30], [120, 22], [108, 20], [108, 12], [104, 9], [100, 13], [98, 8], [103, 1], [98, 16], [92, 22], [88, 22], [80, 15], [77, 8], [73, 20], [67, 25], [57, 25], [56, 26], [48, 30], [36, 35], [30, 36], [27, 41], [22, 37], [20, 40], [15, 38], [12, 44], [8, 44], [3, 42], [-5, 36]],
+  // Arabia
+  [[35, 30], [48, 30], [56, 24], [60, 22], [52, 16], [44, 12], [38, 20], [34, 28]],
+  // Africa
+  [[-17, 21], [-16, 28], [-9, 32], [-6, 36], [10, 37], [11, 33], [20, 31], [32, 31], [34, 28], [43, 12], [51, 12], [51, 2], [40, -5], [40, -15], [35, -24], [32, -29], [27, -34], [19, -35], [17, -29], [12, -18], [13, -7], [9, -1], [9, 4], [5, 6], [-4, 5], [-8, 4], [-13, 8], [-17, 14]],
+  // Madagascar, Australia, Indonesia, Japan, Britain, New Zealand
+  [[44, -25], [48, -25], [50, -15], [49, -12], [44, -17]],
+  [[113, -22], [114, -34], [123, -34], [131, -31], [138, -35], [146, -39], [150, -37], [153, -28], [153, -25], [146, -19], [142, -11], [136, -12], [130, -12], [125, -15], [122, -18]],
+  [[95, 5], [105, -6], [115, -8], [125, -8], [120, 0], [118, 5], [110, 2], [100, 3]],
+  [[130, 31], [135, 34], [141, 36], [142, 43], [140, 42], [136, 36]],
+  [[-6, 50], [1, 51], [0, 53], [-2, 56], [-5, 58], [-6, 55], [-4, 53]],
+  [[166, -46], [172, -41], [175, -37], [178, -38], [174, -42], [169, -47]],
+];
+
+const EARTH = {
+  deep: [22, 58, 128], shallow: [44, 108, 182], grass: [70, 138, 62], jungle: [36, 100, 48],
+  desert: [206, 176, 116], tundra: [118, 128, 98], ice: [236, 242, 248], cloud: [246, 248, 252],
+  rim: [126, 196, 255], city: [255, 214, 120],
+};
+const MAP_W = 144, MAP_H = 72;
+
+function inPoly(poly, x, y) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
   }
-  planetCache.set(r, canvas);
-  return canvas;
+  return inside;
+}
+const noise = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
+
+let earthMap = null; // { surface: color per cell, cloud: 0/1 per cell, city: 0/1 per cell }
+function buildEarthMap() {
+  const surface = new Array(MAP_W * MAP_H), cloud = new Uint8Array(MAP_W * MAP_H), city = new Uint8Array(MAP_W * MAP_H);
+  const land = new Uint8Array(MAP_W * MAP_H);
+  const lonOf = (i) => (i + 0.5) * (360 / MAP_W) - 180, latOf = (j) => 90 - (j + 0.5) * (180 / MAP_H);
+  for (let j = 0; j < MAP_H; j++) for (let i = 0; i < MAP_W; i++) {
+    const lon = lonOf(i), lat = latOf(j);
+    land[j * MAP_W + i] = lat < -68 || CONTINENTS.some((poly) => inPoly(poly, lon, lat)) ? 1 : 0;
+  }
+  const isLand = (i, j) => land[Math.min(MAP_H - 1, Math.max(0, j)) * MAP_W + ((i + MAP_W) % MAP_W)];
+  for (let j = 0; j < MAP_H; j++) for (let i = 0; i < MAP_W; i++) {
+    const k = j * MAP_W + i, lon = lonOf(i), lat = latOf(j), al = Math.abs(lat), n = noise(i, j);
+    if (land[k]) {
+      const desert = (al > 14 && al < 33 && !(lon > 95 && lon < 125) && !(lon > -100 && lon < -75)) || (lon > 55 && lon < 110 && lat > 36 && lat < 48);
+      surface[k] = al > 66 || (lon < -15 && lon > -75 && lat > 60) ? EARTH.ice
+        : al > 56 ? EARTH.tundra
+        : desert && n > 0.05 ? EARTH.desert
+        : al < 12 ? EARTH.jungle
+        : EARTH.grass;
+      city[k] = al < 60 && n > 0.86 ? 1 : 0;
+    } else {
+      const coast = isLand(i - 1, j) || isLand(i + 1, j) || isLand(i, j - 1) || isLand(i, j + 1);
+      surface[k] = al > 74 ? EARTH.ice : coast ? EARTH.shallow : EARTH.deep;
+    }
+    // Clouds: seamless 3D swirls, thicker over the tropics and the stormy mid-latitudes.
+    const la = (lat * Math.PI) / 180, lo = (lon * Math.PI) / 180;
+    const x = Math.cos(la) * Math.cos(lo), y = Math.cos(la) * Math.sin(lo), z = Math.sin(la);
+    const swirl = Math.sin(6 * x + 2 * Math.sin(5 * y)) * Math.sin(7 * y + 3 * z);
+    const streak = Math.sin(26 * z + 3 * Math.sin(8 * x + 5 * y)); // long east-west streaks
+    const band = al < 10 || (al > 40 && al < 62) ? 0.3 : 0;
+    cloud[k] = swirl * 0.6 + streak * 0.5 + band + 0.25 * n > 0.95 ? 1 : 0;
+  }
+  return { surface, cloud, city };
+}
+
+const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+const LIGHT = (() => { const v = [-0.55, -0.5, 0.67], l = Math.hypot(...v); return v.map((c) => c / l); })();
+const TILT = (23 * Math.PI) / 180;
+const earthCanvas = new Map(); // radius -> { canvas, ctx, step }
+
+// Earth of radius r, turned to `spin` radians. Redrawn only when the radius or the spin step changes.
+function earthSprite(r, spin) {
+  earthMap ??= buildEarthMap();
+  const step = Math.floor(spin * 40);
+  let e = earthCanvas.get(r);
+  if (!e) { e = { ...makeCanvas(r * 2 + 4, r * 2 + 4), step: null }; earthCanvas.clear(); earthCanvas.set(r, e); }
+  if (e.step === step) return e.canvas;
+  e.step = step;
+  const size = r * 2 + 4, c = size / 2, img = e.ctx.createImageData(size, size), px = img.data;
+  const rot = step / 40, cos = Math.cos(TILT), sin = Math.sin(TILT);
+  const put = (x, y, rgb, a = 255) => { const o = (y * size + x) * 4; px[o] = rgb[0]; px[o + 1] = rgb[1]; px[o + 2] = rgb[2]; px[o + 3] = a; };
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const nx = (x + 0.5 - c) / r, ny = (y + 0.5 - c) / r, d = nx * nx + ny * ny;
+    const dither = BAYER[y & 3][x & 3] / 16;
+    if (d > 1) {
+      // One-pixel atmosphere halo on the lit side.
+      if (d < (1 + 1.6 / r) ** 2 && nx * LIGHT[0] + ny * LIGHT[1] > -0.2) put(x, y, EARTH.rim, 150);
+      continue;
+    }
+    const nz = Math.sqrt(1 - d);
+    const lit = nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2];
+    // Undo the axial tilt, then read latitude / longitude.
+    const tx = nx * cos + ny * sin, ty = -nx * sin + ny * cos;
+    const lat = Math.asin(Math.max(-1, Math.min(1, -ty)));
+    const lon = Math.atan2(tx, nz);
+    const u = (lo) => ((((lo / (2 * Math.PI) + 0.5) % 1) + 1) % 1) * MAP_W | 0;
+    const v = Math.min(MAP_H - 1, Math.max(0, ((0.5 - lat / Math.PI) * MAP_H) | 0));
+    const k = v * MAP_W + u(lon + rot), kc = v * MAP_W + u(lon + rot * 1.25 + 1);
+    let rgb = earthMap.cloud[kc] ? EARTH.cloud : earthMap.surface[k];
+    // Dithered light steps; the night side keeps a faint blue and the odd city light.
+    const q = lit * 3 + dither;
+    let f = q > 2.2 ? 1.12 : q > 1.1 ? 1 : q > 0.35 ? 0.7 : q > -0.1 ? 0.42 : 0.16;
+    if (f === 0.16 && !earthMap.cloud[kc] && earthMap.city[k]) { rgb = EARTH.city; f = 0.9; }
+    let out = rgb.map((ch) => Math.min(255, ch * f));
+    // Atmosphere: the lit limb glows blue.
+    if (d > 0.86 && lit > 0) out = out.map((ch, i) => ch * 0.55 + EARTH.rim[i] * 0.45);
+    put(x, y, out);
+  }
+  e.ctx.putImageData(img, 0, 0);
+  return e.canvas;
 }
 
 // ---------- Public ----------
@@ -343,8 +441,8 @@ export function createWorld() {
       }
       ctx.globalAlpha = 1;
       const r = Math.round(10 + state.progress * 55);
-      const img = planetSprite(r);
-      ctx.drawImage(img, Math.round(w * 0.86 - r), Math.round(h * 0.2 - r));
+      const img = earthSprite(r, t * 0.05);
+      ctx.drawImage(img, Math.round(w * 0.86 - img.width / 2), Math.round(h * 0.2 - img.height / 2));
     },
 
     drawBack(ctx, P, t) {
