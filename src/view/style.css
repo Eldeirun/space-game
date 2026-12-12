@@ -83,7 +83,7 @@ body {
 .res-row .icon { display: flex; }
 .res-row .value { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
 .track { height: 15px; }
-.fill { transition: width 0.15s steps(4); }
+/* No width transition: the width is set every frame, which would restart a transition before its first step and freeze the bar. */
 .res-row[data-res='o2'] .fill { background: var(--green); }
 .res-row[data-res='food'] .fill { background: var(--gold); }
 .res-row[data-res='water'] .fill { background: var(--ice); }
