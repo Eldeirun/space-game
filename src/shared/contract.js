@@ -42,6 +42,7 @@ export function createInitialState() {
     progress: 0,         // 0-1, ship landing progress
     status: 'menu',      // 'menu' (start screen) | 'playing' | 'paused' | 'won' | 'lost'; sim only advances while 'playing'
     selectedId: null,    // id of the selected astronaut
+    speed: 1,            // game time multiplier (1 = normal); sim scales dt by it
   };
 }
 
@@ -55,6 +56,7 @@ export function createInitialState() {
 //   'restart'    (none)               view -> sim: start a new game right away (skips the menu)
 //   'pause'      (none)               view -> sim: freeze the game (only while 'playing')
 //   'resume'     (none)               view -> sim: continue a paused game
+//   'setSpeed'   { speed }            view -> sim: set the game time multiplier (e.g. 0.5, 1, 2, 3)
 export function createStore() {
   const listeners = {};
   return {
