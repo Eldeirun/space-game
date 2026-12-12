@@ -247,3 +247,10 @@ body {
   opacity: 0.6;
 }
 .cutscene-skip:hover { opacity: 1; border-color: var(--gold); color: var(--gold); }
+.cutscene-gate {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  background: var(--night);
+}
+.cutscene-gate.hidden { display: none; }
+.cutscene-gate .restart-hint { color: var(--muted); }
