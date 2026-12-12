@@ -218,15 +218,16 @@ const PROPS = {
     }
   },
   rest(ctx, P, c) {
-    for (const dy of [-0.75, 0.75]) {
-      isoBox(ctx, P, c.x - 0.9, c.y + dy - 0.6, c.x + 0.9, c.y + dy + 0.6, 0, 0.4, STATION_COLORS.rest);
-      isoBox(ctx, P, c.x + 0.35, c.y + dy - 0.45, c.x + 0.8, c.y + dy + 0.45, 0.4, 0.55, PALETTE.snow);
+    for (const dy of BUNK_OFFSETS) { // pillow at the -x end, where a lying alien's head goes
+      isoBox(ctx, P, c.x - 1.3, c.y + dy - 0.8, c.x + 1.3, c.y + dy + 0.8, 0, 0.4, STATION_COLORS.rest);
+      isoBox(ctx, P, c.x - 1.2, c.y + dy - 0.6, c.x - 0.6, c.y + dy + 0.6, 0.4, 0.55, PALETTE.snow);
     }
   },
 };
 
 // Bunk positions for resting astronauts (plan coords, height 0.4).
-export const BUNKS = [-0.75, 0.75].map((dy) => ({ x: consolePos('rest').x - 0.2, y: consolePos('rest').y + dy, z: 0.4 }));
+const BUNK_OFFSETS = [-1.0, 1.0];
+export const BUNKS = BUNK_OFFSETS.map((dy) => ({ x: consolePos('rest').x, y: consolePos('rest').y + dy, z: 0.4 }));
 
 const TREE = { x: -8, y: 3.4 };
 

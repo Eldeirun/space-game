@@ -12,7 +12,7 @@ const ANCHOR = { x: 11, y: 28 }; // feet, in the padded canvas
 
 // ---------- Sprite generation ----------
 
-function drawAlien(ctx, { suit, facing, side, pose, frame, dead }) {
+function drawAlien(ctx, { suit, facing, side, pose, frame, dead, sleep }) {
   const skin = dead ? 0x8a8fa2 : 0x7ed957;
   const skinDark = shade(skin, 0.7), skinLight = shade(skin, 1.35);
   const uni = dead ? 0x6a6f82 : suit;
@@ -60,6 +60,11 @@ function drawAlien(ctx, { suit, facing, side, pose, frame, dead }) {
       for (const cx of [6 + s, 13 + s]) { // X eyes
         for (let i = -1; i <= 1; i++) { px(cx + i, 10 + hy + i, 1, 1, 0x0b0d14); px(cx + i, 10 + hy - i, 1, 1, 0x0b0d14); }
       }
+    } else if (sleep) {
+      // Closed eyes and a little round snoring mouth.
+      px(4, 10 + hy, 4, 1, 0x0b0d14); px(12, 10 + hy, 4, 1, 0x0b0d14);
+      px(5, 11 + hy, 2, 1, 0x0b0d14); px(13, 11 + hy, 2, 1, 0x0b0d14);
+      px(9, 13 + hy, 2, 2, 0x1d3a1a);
     } else {
       // Huge slanted black eyes (outer corners up) with sparkles.
       ell(6.5 + s, 10.5 + hy, 2.6, 1.6, 0x0b0d14);
@@ -186,12 +191,12 @@ export function createCrew() {
         const pose = d.walking ? 'walk' : d.working ? 'work' : 'idle';
         const rate = pose === 'walk' ? 8 : pose === 'work' ? 6 : 1.5;
         const frame = d.lying ? 0 : Math.floor(t * rate + i * 0.37) % 2;
-        const opts = { suit, facing: d.lying ? 'front' : d.facing, side: d.lying ? 0 : d.side, pose: d.lying ? 'idle' : pose, frame, dead: d.dead, lying: d.lying };
+        const opts = { suit, facing: d.lying ? 'front' : d.facing, side: d.lying ? 0 : d.side, pose: d.lying ? 'idle' : pose, frame, dead: d.dead, lying: d.lying, sleep: d.resting };
         const img = sprite(opts);
 
-        // Lying sprites are centred on the spot; standing ones stand on it.
+        // Lying sprites are centred on the spot (on top of the bunk when resting); standing ones stand on it.
         const x = Math.round(feet.x - (d.lying ? img.width / 2 : ANCHOR.x));
-        const y = Math.round(feet.y - (d.lying ? img.height - 3 : ANCHOR.y));
+        const y = Math.round(feet.y - (d.resting ? img.height / 2 + 1 : d.lying ? img.height - 4 : ANCHOR.y));
         const glow = selected && Math.sin(t * 8) > 0;
         boxes.set(a.id, { x, y, w: img.width, h: img.height, depth: feet.y });
         anchors.set(a.id, { x: feet.x, y: y - 2, lying: d.lying });
@@ -199,6 +204,16 @@ export function createCrew() {
           depth: feet.y + (d.resting ? 0.5 : 0),
           draw: (ctx) => {
             ctx.drawImage(img, x, y);
+            if (d.resting) { // Zzz drifting up from the sleeper
+              ctx.fillStyle = hex(PALETTE.snow);
+              for (let k = 0; k < 2; k++) {
+                const f = (t * 0.5 + k / 2 + i * 0.3) % 1;
+                const zx = x + 4 + Math.round(f * 6), zy = y - Math.round(f * 12);
+                ctx.globalAlpha = 1 - f;
+                ctx.fillRect(zx, zy, 4, 1); ctx.fillRect(zx + 2, zy + 1, 1, 1); ctx.fillRect(zx + 1, zy + 2, 1, 1); ctx.fillRect(zx, zy + 3, 4, 1);
+              }
+              ctx.globalAlpha = 1;
+            }
             if (glow) { // selected: a gold sparkle above the hat
               ctx.fillStyle = hex(PALETTE.gold);
               ctx.fillRect(x + img.width / 2 - 1, y - 3, 1, 1);
