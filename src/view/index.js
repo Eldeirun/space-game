@@ -6,13 +6,14 @@ import { createWorld } from './world.js';
 import { createCrew, CREW_COLORS } from './aliens.js';
 import { createHud } from './hud.js';
 import { createLabels } from './labels.js';
-import { createGameOver } from './gameover.js';
 import { createPauseMenu } from './pausemenu.js';
 import { createSounds } from './sounds.js';
 import { createCheatToggle } from './cheatmode.js';
 import { createCutscenes } from './cutscenes.js';
 import { createSpeedControl } from './speed.js';
 import { createRoster } from './roster.js';
+import { createRecorder } from './recorder.js';
+import { createDebrief } from './debrief.js';
 
 // The ship's bounding box in native pixels is about 380 x 230; pick the largest whole-number
 // zoom that fits it, so every art pixel is an exact square of screen pixels.
@@ -49,11 +50,12 @@ export function initView(store) {
   window.addEventListener('resize', resize);
 
   const labels = createLabels(store, crew, view);
-  const gameOver = createGameOver(store);
   const pauseMenu = createPauseMenu(store);
   createSounds(store);
   const cheatToggle = createCheatToggle(store);
-  const cutscenes = createCutscenes(store);
+  const recorder = createRecorder(store);
+  const debrief = createDebrief(store, recorder);
+  const cutscenes = createCutscenes(store, { onEndingDone: debrief.start });
   const speed = createSpeedControl(store);
   const crewColor = (i) => `#${CREW_COLORS[i % CREW_COLORS.length].toString(16).padStart(6, '0')}`;
   const hud = createHud(store, crewColor);
@@ -85,11 +87,18 @@ export function initView(store) {
   });
 
   const start = performance.now();
+  let lastFrame = start;
 
   return {
     render() {
-      const state = store.state;
-      const t = (performance.now() - start) / 1000;
+      const now = performance.now();
+      const t = (now - start) / 1000;
+      const realDt = Math.min((now - lastFrame) / 1000, 0.1); // same clamp as main.js
+      lastFrame = now;
+      recorder.update(store.state, realDt);
+
+      // During the end-of-run replay, draw the recorded frame instead of the live state.
+      const state = debrief.displayState() ?? store.state;
 
       world.drawSpace(ctx, canvas.width, canvas.height, t, state);
       ctx.drawImage(staticLayer.canvas, 0, 0);
@@ -103,12 +112,14 @@ export function initView(store) {
 
       labels.update(state);
       hud.update(state);
-      gameOver.update(state);
-      pauseMenu.update(state);
-      cheatToggle.update(state);
-      cutscenes.update(state);
-      speed.update(state);
       roster.update(state);
+
+      const live = store.state;
+      pauseMenu.update(live);
+      cheatToggle.update(live);
+      cutscenes.update(live);
+      speed.update(live);
+      debrief.update();
     },
   };
 }
