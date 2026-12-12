@@ -7,11 +7,10 @@
 
 // Resource loss per second (resources are 0-100).
 export const DECAY = {
-  o2: 1.0,
-  food: 0.7,
-  water: 0.85,
-  engine: 0.75, // engine wear
-  heat: 0.7,
+  o2: 1.3,
+  food: 0.9,
+  water: 1.1,
+  engine: 0.95, // engine wear
 };
 
 // Walking speed in meters per second (the ship is ~36 m long, see STATIONS in contract.js).

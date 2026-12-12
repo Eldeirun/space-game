@@ -1,5 +1,6 @@
 // Simulation (owned by Person A). The only code that mutates store.state.
-// Listens to view events ('select', 'assignTask', 'start', 'restart', 'pause', 'resume'); emits 'tick' every update.
+// Listens to view events ('select', 'assignTask', 'start', 'restart', 'pause', 'resume');
+// emits 'tick' every update, 'taskDone' when a task completes and 'gameOver' when the game ends.
 import { RESOURCES, TASKS, STATIONS, createInitialState } from '../shared/contract.js';
 import * as B from './balance.js';
 
@@ -45,7 +46,10 @@ export function initSim(store) {
       const state = store.state;
       if (state.status === 'playing') {
         decayResources(state, dt);
-        state.astronauts.filter(isAlive).forEach((a) => updateTask(state, a, dt));
+        for (const a of state.astronauts.filter(isAlive)) {
+          const doneTaskId = updateTask(state, a, dt);
+          if (doneTaskId) store.emit('taskDone', { id: a.id, taskId: doneTaskId });
+        }
         hurtCrew(state, dt);
         advanceLanding(state, dt);
         checkGameOver(store);
@@ -90,16 +94,20 @@ function checkGameOver(store) {
 }
 
 // Walk to the task's station, then work on it. taskProgress is 0-1.
+// Returns the task id when the task completes this frame.
 function updateTask(state, astronaut, dt) {
   const task = TASKS[astronaut.task];
-  if (!task) return;
-  if (!walkTowards(astronaut, STATIONS[task.id], B.WALK_SPEED * dt)) return;
+  if (!task) return null;
+  if (!walkTowards(astronaut, STATIONS[task.id], B.WALK_SPEED * dt)) return null;
 
   if (task.id === 'rest') {
     astronaut.energy = clamp(astronaut.energy + B.REST_ENERGY_GAIN * dt, 0, 100);
   } else {
     astronaut.energy = clamp(astronaut.energy - B.WORK_ENERGY_COST * dt, 0, 100);
-    if (astronaut.energy === 0) return goIdle(astronaut); // exhausted: task abandoned
+    if (astronaut.energy === 0) { // exhausted: task abandoned
+      goIdle(astronaut);
+      return null;
+    }
   }
 
   astronaut.taskProgress += dt / task.duration;
@@ -108,7 +116,9 @@ function updateTask(state, astronaut, dt) {
       state.resources[resource] = clamp(state.resources[resource] + delta, 0, 100);
     }
     goIdle(astronaut);
+    return task.id;
   }
+  return null;
 }
 
 // Move up to `step` meters towards `spot`. Returns true once standing on it.
